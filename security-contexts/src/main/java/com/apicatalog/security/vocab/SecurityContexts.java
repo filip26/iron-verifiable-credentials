@@ -15,9 +15,9 @@ import java.util.Set;
  * Provides static access to JSON-LD security contexts related to W3C Verifiable
  * Credentials (VCs).
  * <p>
- * This non-instantiable utility class maintains an immutable registry mapping
- * context URIs to local classpath resources and their corresponding SHA-256
- * integrity digests for off-line context retrieval and validation.
+ * This non-instantiable class maintains an immutable registry mapping context
+ * URIs to local classpath resources and their corresponding SHA-256 integrity
+ * digests for off-line context retrieval and validation.
  */
 public final class SecurityContexts {
 
@@ -96,7 +96,7 @@ public final class SecurityContexts {
      */
     public static InputStream contextAsStream(String uri) {
         var resource = INDEX.get(uri);
-        return resource != null ? resource.asInputStream() : null;
+        return resource != null ? resource.asStream() : null;
     }
 
     /**
@@ -201,7 +201,7 @@ public final class SecurityContexts {
          */
         public byte[] asBytes() {
             try {
-                try (var is = asInputStream()) {
+                try (var is = asStream()) {
                     return is != null ? is.readAllBytes() : null;
                 }
             } catch (IOException e) {
@@ -214,6 +214,14 @@ public final class SecurityContexts {
          *
          * @return an {@link InputStream} for the resource, or {@code null} if not found
          */
+        public InputStream asStream() {
+            return SecurityContexts.class.getResourceAsStream(resource);
+        }
+
+        /**
+         * @deprecated Use {@link #asStream()}
+         */
+        @Deprecated
         public InputStream asInputStream() {
             return SecurityContexts.class.getResourceAsStream(resource);
         }
