@@ -1,14 +1,14 @@
 package com.apicatalog.di;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
-import java.util.SequencedCollection;
 import java.util.stream.Stream;
 
 import com.apicatalog.di.proof.DataIntegrityProof;
@@ -21,13 +21,11 @@ import com.apicatalog.di.suite.MLDSA2024;
 import com.apicatalog.di.suite.SLHDSA2024;
 import com.apicatalog.jcs.Jcs;
 import com.apicatalog.jsonld.JsonLd;
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.document.JsonDocument;
-import com.apicatalog.rdf.api.RdfQuadConsumer;
+import com.apicatalog.jsonld.JsonLdException;
+import com.apicatalog.jsonld.Options;
 import com.apicatalog.rdf.canon.RdfCanon;
 import com.apicatalog.security.Digestor;
 import com.apicatalog.tree.io.Tree;
-import com.apicatalog.tree.io.jakcson.Jackson2Emitter;
 import com.apicatalog.tree.io.jakcson.Jackson2Parser;
 import com.apicatalog.trust.lexical.PropertyMapAccessor;
 import com.apicatalog.trust.lexical.PropertyMapProcessor;
@@ -44,14 +42,16 @@ import com.fasterxml.jackson.core.JsonFactory;
 
 class Resources {
 
-    static PropertyMapProcessor MAP_PROCESSOR = PropertyMapProcessor.newBuilder(Model.C14N_JCS)
+    static final JsonFactory JACKSON_FACTORY = JsonFactory.builder().build();
+
+    static final PropertyMapProcessor MAP_PROCESSOR = PropertyMapProcessor.newBuilder(Model.C14N_JCS)
             .c14n(DataIntegrityProof.TYPE_NAME, StaticJCS::canonize) // proof type specific c14n provider
             .c14n(Jcs::canonize)
             .accessor(PropertyMapAccessor::newInstance)
             .cursor(PropertyProofCursor::newInstance)
             .build();
 
-    static GraphProcessorResources GRAPH_PROCESSOR = GraphProcessorResources.newBuilder(Model.C14N_RDFC)
+    static final GraphProcessorResources GRAPH_PROCESSOR = GraphProcessorResources.newBuilder(Model.C14N_RDFC)
             // proof type specific c14n provider
             .c14n(Ed25519Signature2020.TYPE_URI, Ed25519Signature2020::newStaticRDFC)
             .c14n(DataIntegrityProof.TYPE_URI, StaticRDFC::newInstance)
@@ -68,7 +68,7 @@ class Resources {
             // the processor assembly
             .build();
 
-    static Model DI_LEXICAL_MODEL = DataIntegrity.newModelBuilder()
+    static final Model DI_LEXICAL_MODEL = DataIntegrity.newModelBuilder()
             .proofProperty(DataIntegrity.PROPERTY_PROOF)
             .cryptosuite(EdDSA2022.withJCS())
             .cryptosuite(ECDSA2019.withJCS())
@@ -77,7 +77,7 @@ class Resources {
             .processor(MAP_PROCESSOR)
             .build();
 
-    static Model DI_HYBRID_MODEL = DataIntegrity.newModelBuilder()
+    static final Model DI_HYBRID_MODEL = DataIntegrity.newModelBuilder()
             // proof predicate - semantic processing
             .proofPredicate(DataIntegrity.PREDICATE_PROOF)
             // proof property key - lexical processing
@@ -131,10 +131,8 @@ class Resources {
         }
     }
 
-    private static JsonFactory FACTORY = JsonFactory.builder().build();
-
     static <T> Map<String, T> getMap(String name) throws IOException {
-        try (var parser = Jackson2Parser.newParser(Resources.class.getResourceAsStream(name), FACTORY)) {
+        try (var parser = Jackson2Parser.newParser(Resources.class.getResourceAsStream(name), JACKSON_FACTORY)) {
             return Tree.read(parser);
         }
     }
@@ -147,50 +145,24 @@ class Resources {
 
     static final void toRDF(Object document, final SemanticModel.QuadConsumer consumer) {
         try {
-            // TODO temporary, remove with Titanium v2.x.x
-            var bos = new ByteArrayOutputStream();
-            try (var emitter = Jackson2Emitter.newEmitter(bos, JsonFactory.builder().build())) {
-                Tree.write(document, emitter);
+            switch (document) {
+            case Map<?, ?> map ->
+                JsonLd.toRdf((Map<String, ?>) map, consumer::accept, Options.with(ContextLoader.getInstance()));
+            case Collection<?> col ->
+                JsonLd.toRdf(col, consumer::accept, Options.with(ContextLoader.getInstance()));
+            default -> throw new IllegalStateException();
             }
 
-            var toRdf = JsonLd.toRdf(JsonDocument.of(new ByteArrayInputStream(bos.toByteArray())))
-                    .loader(ContextLoader.getInstance());
-
-            // TODO remove with rdf-api 2.0.0
-            toRdf.provide(new RdfQuadConsumer() {
-
-                @Override
-                public RdfQuadConsumer quad(String subject, String predicate, String object, String datatype,
-                        String language,
-                        String direction, String graph) {
-
-                    consumer.accept(subject, predicate, object, datatype, language, direction, graph);
-                    return this;
-                }
-            });
-
-        } catch (IOException | JsonLdError e) {
+        } catch (JsonLdException e) {
             throw new IllegalStateException(e);
         }
     }
 
-    static final SequencedCollection<?> expand(Map<String, ?> document) {
+    static final List<?> expand(Map<String, ?> document) {
         try {
-            // TODO temporary, remove with Titanium v2.x.x
-            var bos = new ByteArrayOutputStream();
-            try (var emitter = Jackson2Emitter.newEmitter(bos, JsonFactory.builder().build())) {
-                Tree.write(document, emitter);
-            }
+            return (List<?>) JsonLd.expand(document, Options.with(ContextLoader.getInstance()));
 
-            var expanded = JsonLd.expand(JsonDocument.of(new ByteArrayInputStream(bos.toByteArray())))
-                    .loader(ContextLoader.getInstance()).get();
-
-            try (var parser = Jackson2Parser.newParser(new ByteArrayInputStream(expanded.toString().getBytes()),
-                    JsonFactory.builder().build())) {
-                return Tree.read(parser);
-            }
-
-        } catch (IOException | JsonLdError e) {
+        } catch (JsonLdException e) {
             throw new IllegalStateException(e);
         }
     }

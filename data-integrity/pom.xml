@@ -57,26 +57,21 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <argLine>-Dfile.encoding=UTF-8</argLine>
 
-        <tree-io.version>1.0.0-M2</tree-io.version>
         <multibase.version>4.1.0</multibase.version>
         <multicodec.version>4.0.0</multicodec.version>
 
         <!-- Tests -->
         <contexts.version>1.1.0-SNAPSHOT</contexts.version>
-        <jcs.version>3.0.0-M4</jcs.version>
-        <rdfc.version>3.0.0</rdfc.version>
-        <jsonld.version>1.7.0</jsonld.version>
+        <jcs.version>3.0.0</jcs.version>
+        <rdfc.version>4.1.1</rdfc.version>
+        <jsonld.version>2.0.0</jsonld.version>
         <did.key.version>0.11.0</did.key.version>
         <crypto.version>1.0.0</crypto.version>
+        <tree-io.version>1.0.0-M2</tree-io.version>
         <junit.version>6.1.3</junit.version>
     </properties>
 
     <dependencies>
-        <dependency>
-            <groupId>com.apicatalog</groupId>
-            <artifactId>tree-io-api</artifactId>
-            <version>${tree-io.version}</version>
-        </dependency>
         <dependency>
             <groupId>com.apicatalog</groupId>
             <artifactId>copper-multibase</artifactId>
@@ -118,13 +113,6 @@
             <version>${did.key.version}</version>
             <scope>test</scope>
         </dependency>
-        <!-- remove, not needed with Titanium JSON-LD 2.x.x -->
-        <dependency>
-            <groupId>org.glassfish</groupId>
-            <artifactId>jakarta.json</artifactId>
-            <version>2.0.1</version>
-            <scope>test</scope>
-        </dependency>
         <dependency>
             <groupId>com.apicatalog</groupId>
             <artifactId>titanium-rdfc</artifactId>
@@ -137,6 +125,12 @@
             <version>${tree-io.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.apicatalog</groupId>
+            <artifactId>tree-io-api</artifactId>
+            <version>${tree-io.version}</version>
+            <scope>test</scope>
+        </dependency>        
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
