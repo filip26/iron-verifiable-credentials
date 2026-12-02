@@ -101,7 +101,7 @@ class Resources {
             // the model assembly
             .build();
 
-    static Model DI_LEGACY_MODEL = DataIntegrity.newModelBuilder()
+    static final Model DI_LEGACY_MODEL = DataIntegrity.newModelBuilder()
             // proof predicate - semantic processing
             .proofPredicate(DataIntegrity.PREDICATE_PROOF)
 
@@ -131,7 +131,7 @@ class Resources {
         }
     }
 
-    static <T> Map<String, T> getMap(String name) throws IOException {
+    static final <T> Map<String, T> readMap(String name) throws IOException {
         try (var parser = Jackson2Parser.newParser(Resources.class.getResourceAsStream(name), JACKSON_FACTORY)) {
             return Tree.read(parser);
         }
@@ -143,14 +143,15 @@ class Resources {
                 .map(File::getName);
     }
 
+    @SuppressWarnings("unchecked")
     static final void toRDF(Object document, final SemanticModel.QuadConsumer consumer) {
         try {
             switch (document) {
             case Map<?, ?> map ->
-                JsonLd.toRdf((Map<String, ?>) map, consumer::accept, Options.with(ContextLoader.getInstance()));
+                JsonLd.toRdf((Map<String, ?>) map, consumer::accept, Options.with(ContextLoader.instance()));
             case Collection<?> col ->
-                JsonLd.toRdf(col, consumer::accept, Options.with(ContextLoader.getInstance()));
-            default -> throw new IllegalStateException();
+                JsonLd.toRdf(col, consumer::accept, Options.with(ContextLoader.instance()));
+            default -> throw new IllegalArgumentException();
             }
 
         } catch (JsonLdException e) {
@@ -160,7 +161,7 @@ class Resources {
 
     static final List<?> expand(Map<String, ?> document) {
         try {
-            return (List<?>) JsonLd.expand(document, Options.with(ContextLoader.getInstance()));
+            return (List<?>) JsonLd.expand(document, Options.with(ContextLoader.instance()));
 
         } catch (JsonLdException e) {
             throw new IllegalStateException(e);
