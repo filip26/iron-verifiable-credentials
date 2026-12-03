@@ -38,8 +38,8 @@ class SecurityContextsTest {
 
     @ParameterizedTest
     @MethodSource("uris")
-    void testIsUpToDate(String uri) throws IOException {
-        assertTrue(SecurityContexts.context(uri).isUpToDate(CLIENT, Duration.ofSeconds(30)));
+    void testOrigin(String uri) throws IOException {
+        assertTrue(SecurityContexts.context(uri).isValid(CLIENT, Duration.ofSeconds(30)));
     }
 
     static Stream<String> uris() {

@@ -193,8 +193,8 @@ public final class SecurityContexts {
      * <p>
      * The stream is consumed but not closed by this method.
      *
-     * @param is        the input stream whose contents are to be digested
-     * @param algorithm the algorithm used to compute the context digest
+     * @param is        the input stream whose contents are to be digested; must not be {@code null}
+     * @param algorithm the algorithm used to compute the context digest; must not be {@code null}
      * @return the computed digest
      * @throws IllegalStateException if the digest algorithm is unavailable
      * @throws IOException           if an I/O error occurs while reading the stream
@@ -226,8 +226,10 @@ public final class SecurityContexts {
     /**
      * Validates the supplied resource contents against the context digest.
      *
-     * @param content   the resource contents
-     * @param algorithm the algorithm used to compute the context digest
+     * @param content   the resource contents; must not be {@code null}
+     * @param algorithm the algorithm used to compute the context digest; must not
+     *                  be {@code null}
+     * @param digest    the expected context digest
      * @return {@code true} if the contents match the expected context digest;
      *         {@code false} otherwise
      * @throws IllegalStateException if the algorithm is unavailable
@@ -235,8 +237,9 @@ public final class SecurityContexts {
     public static boolean isValid(byte[] content, String algorithm, byte[] digest) {
         try {
             return MessageDigest.isEqual(
-                    digest,
-                    MessageDigest.getInstance(algorithm).digest(content));
+                    Objects.requireNonNull(digest),
+                    MessageDigest.getInstance(algorithm)
+                            .digest(Objects.requireNonNull(content)));
 
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
@@ -252,6 +255,7 @@ public final class SecurityContexts {
      * @param is        the resource input stream; must not be {@code null}
      * @param algorithm the algorithm used to compute the context digest; must not
      *                  be {@code null}
+     * @param digest    the expected context digest
      * @return {@code true} if the contents match the expected digest; {@code false}
      *         otherwise
      * @throws IllegalStateException if the algorithm is unavailable
@@ -259,8 +263,10 @@ public final class SecurityContexts {
      */
     public static boolean isValid(InputStream is, String algorithm, byte[] digest) throws IOException {
         return MessageDigest.isEqual(
-                digest,
-                computeDigest(Objects.requireNonNull(is), algorithm));
+                Objects.requireNonNull(digest),
+                computeDigest(
+                        Objects.requireNonNull(is),
+                        Objects.requireNonNull(algorithm)));
     }
 
     /**
@@ -418,9 +424,9 @@ public final class SecurityContexts {
          * @throws IOException           if reading the origin context fails
          * @throws IllegalStateException if the algorithm is unavailable
          */
-        public boolean isUpToDate(HttpClient client, Duration timeout) throws IOException {
+        public boolean isValid(HttpClient client, Duration timeout) throws IOException {
             try (var is = fetch(uri, client, timeout)) {
-                return SecurityContexts.isValid(is, algorithm, digest);
+                return is != null && SecurityContexts.isValid(is, algorithm, digest);
             }
         }
 
