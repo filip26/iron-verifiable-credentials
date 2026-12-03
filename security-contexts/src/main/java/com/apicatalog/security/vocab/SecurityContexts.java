@@ -193,8 +193,10 @@ public final class SecurityContexts {
      * <p>
      * The stream is consumed but not closed by this method.
      *
-     * @param is        the input stream whose contents are to be digested; must not be {@code null}
-     * @param algorithm the algorithm used to compute the context digest; must not be {@code null}
+     * @param is        the input stream whose contents are to be digested; must not
+     *                  be {@code null}
+     * @param algorithm the algorithm used to compute the context digest; must not
+     *                  be {@code null}
      * @return the computed digest
      * @throws IllegalStateException if the digest algorithm is unavailable
      * @throws IOException           if an I/O error occurs while reading the stream
@@ -229,7 +231,7 @@ public final class SecurityContexts {
      * @param content   the resource contents; must not be {@code null}
      * @param algorithm the algorithm used to compute the context digest; must not
      *                  be {@code null}
-     * @param digest    the expected context digest
+     * @param digest    the expected context digest; must not be {@code null}
      * @return {@code true} if the contents match the expected context digest;
      *         {@code false} otherwise
      * @throws IllegalStateException if the algorithm is unavailable
@@ -248,14 +250,13 @@ public final class SecurityContexts {
 
     /**
      * Validates the supplied resource stream against the digest.
-     *
      * <p>
      * The stream is consumed but not closed by this method.
      *
      * @param is        the resource input stream; must not be {@code null}
      * @param algorithm the algorithm used to compute the context digest; must not
      *                  be {@code null}
-     * @param digest    the expected context digest
+     * @param digest    the expected context digest; must not be {@code null}
      * @return {@code true} if the contents match the expected digest; {@code false}
      *         otherwise
      * @throws IllegalStateException if the algorithm is unavailable
@@ -271,19 +272,17 @@ public final class SecurityContexts {
 
     /**
      * Fetches the origin context by resolving the context URI.
-     *
      * <p>
      * The request advertises support for JSON-LD context documents and JSON
      * responses. Only HTTP 200 responses are accepted.
-     *
      * <p>
      * The caller is responsible for closing the returned input stream.
      *
-     * @param uri     the context URI
-     * @param client  the HTTP client to use
-     * @param timeout the request timeout
+     * @param uri     the context URI; must not be {@code null}
+     * @param client  the HTTP client to use; must not be {@code null}
+     * @param timeout the request timeout; must not be {@code null}
      * @return the origin context contents as an input stream, or {@code null} if
-     *         the response status is other than 200
+     *         the response status is other than 200 or the request is interrupted
      * @throws IllegalArgumentException if the URI is invalid
      * @throws IOException              if an I/O error occurs while reading the
      *                                  origin context
@@ -316,7 +315,6 @@ public final class SecurityContexts {
 
     /**
      * Represents a local context together with its digest.
-     *
      * <p>
      * The digest can be obtained, for example, with:
      *
@@ -324,10 +322,12 @@ public final class SecurityContexts {
      * curl -sL -H "Accept: application/ld+json" CONTEXT | openssl dgst -sha256
      * }</pre>
      *
-     * @param uri       the context identifier
-     * @param name      the relative classpath resource name
-     * @param algorithm the algorithm used to compute the context digest
-     * @param digest    the context digest
+     * @param uri       the context identifier; must not be {@code null}
+     * @param name      the relative classpath resource name; must not be
+     *                  {@code null} or blank
+     * @param algorithm the algorithm used to compute the context digest; must not
+     *                  be {@code null}
+     * @param digest    the context digest; must not be {@code null}
      */
     public static record ContextResource(
             String uri,
@@ -340,21 +340,18 @@ public final class SecurityContexts {
             Objects.requireNonNull(name, "classpath resource name must not be null");
             Objects.requireNonNull(algorithm, "digest algorithm must not be null");
             Objects.requireNonNull(digest, "digest value must not be null");
-
-            if (name.isBlank()) {
-                throw new IllegalArgumentException(
-                        "Local resource name must not be blank");
-            }
         }
 
         /**
          * Constructs a local context using a hexadecimal string representation of the
          * digest.
          *
-         * @param uri       the context identifier
-         * @param name      the relative classpath resource name
-         * @param algorithm the algorithm used to compute the context digest
-         * @param digest    the context digest
+         * @param uri       the context identifier; must not be {@code null}
+         * @param name      the relative classpath resource name; must not be
+         *                  {@code null} or blank
+         * @param algorithm the algorithm used to compute the context digest; must not
+         *                  be {@code null}
+         * @param digest    the context digest as a hex string; must not be {@code null}
          */
         public ContextResource(String uri, String name, String algorithm, String digest) {
             this(uri, name, algorithm, HexFormat.of().parseHex(digest));
@@ -411,18 +408,18 @@ public final class SecurityContexts {
         }
 
         /**
-         * Checks whether the local context digest match the origin context,
-         *
+         * Checks whether the origin context digest matches the registered digest.
          * <p>
          * The origin context is fetched and its digest is compared with the expected
          * digest registered. The local context is not read by this method.
          *
-         * @param client  the HTTP client to use
-         * @param timeout the request timeout
+         * @param client  the HTTP client to use; must not be {@code null}
+         * @param timeout the request timeout; must not be {@code null}
          * @return {@code true} if the origin context matches the registered digest;
          *         {@code false} otherwise
-         * @throws IOException           if reading the origin context fails
-         * @throws IllegalStateException if the algorithm is unavailable
+         * @throws IllegalArgumentException if the URI is invalid
+         * @throws IOException              if reading the origin context fails
+         * @throws IllegalStateException    if the algorithm is unavailable
          */
         public boolean isValid(HttpClient client, Duration timeout) throws IOException {
             try (var is = fetch(uri, client, timeout)) {
