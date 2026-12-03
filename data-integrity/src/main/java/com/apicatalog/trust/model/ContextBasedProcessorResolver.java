@@ -10,7 +10,6 @@ import java.util.function.Predicate;
 
 import com.apicatalog.trust.Document.ContextExtractor;
 import com.apicatalog.trust.Document.Processor;
-import com.apicatalog.trust.semantic.GraphProcessorResources;
 import com.apicatalog.trust.semantic.ProcessorFactory;
 
 public final class ContextBasedProcessorResolver {

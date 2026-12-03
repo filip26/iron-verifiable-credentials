@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.http.HttpClient;
+import java.net.http.HttpClient.Redirect;
+import java.time.Duration;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,6 +14,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class SecurityContextsTest {
 
+    static final HttpClient CLIENT = HttpClient.newBuilder().followRedirects(Redirect.ALWAYS).build();
+    
     @ParameterizedTest
     @MethodSource("uris")
     void testIsValid(String uri) {
@@ -29,6 +34,12 @@ class SecurityContextsTest {
     @MethodSource("uris")
     void testAsBytes(String uri) throws IOException {
         assertNotNull(SecurityContexts.contextAsBytes(uri));
+    }
+
+    @ParameterizedTest
+    @MethodSource("uris")
+    void testIsUpToDate(String uri) throws IOException {
+        assertTrue(SecurityContexts.context(uri).isUpToDate(CLIENT, Duration.ofSeconds(30)));
     }
 
     static Stream<String> uris() {

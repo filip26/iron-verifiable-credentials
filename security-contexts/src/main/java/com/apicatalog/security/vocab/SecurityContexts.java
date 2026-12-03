@@ -3,9 +3,13 @@ package com.apicatalog.security.vocab;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Arrays;
+import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
@@ -16,70 +20,119 @@ import java.util.Set;
  * Credentials (VCs).
  * <p>
  * This non-instantiable class maintains an immutable registry mapping context
- * URIs to local classpath resources and their corresponding SHA-256 integrity
- * digests for off-line context retrieval and validation.
+ * URIs to local classpath resources and their corresponding integrity digests
+ * for off-line context retrieval and validation.
+ * 
+ * @see <a href="https://www.w3.org/TR/json-ld11/">JSON-LD 1.1</a>
  */
 public final class SecurityContexts {
 
-    private SecurityContexts() {
-    }
-
+    /** W3C Verifiable Credentials Data Model v2 context URI. */
     public static final String VCDM_V2 = "https://www.w3.org/ns/credentials/v2";
+
+    /** W3C Data Integrity v2 context URI. */
     public static final String VCDI_V2 = "https://w3id.org/security/data-integrity/v2";
 
+    /** W3C DID Core v1 context URI. */
     public static final String DID_V1 = "https://www.w3.org/ns/did/v1";
+
+    /** W3C Content Integrity Data (CID) v1 context URI. */
     public static final String CID_V1 = "https://www.w3.org/ns/cid/v1";
 
+    /** Ed25519 2020 cryptographic suite v1 context URI. */
     public static final String ED25519_2020_V1 = "https://w3id.org/security/suites/ed25519-2020/v1";
 
+    /** Multikey v1 context URI. */
     public static final String MULTIKEY_V1 = "https://w3id.org/security/multikey/v1";
+
+    /** JSON Web Key v1 context URI. */
     public static final String JWK_V1 = "https://w3id.org/security/jwk/v1";
 
+    /** W3C Verifiable Credentials Data Model v1 context URI. */
     public static final String VCDM_V1 = "https://www.w3.org/2018/credentials/v1";
+
+    /** W3C Data Integrity v1 context URI. */
     public static final String VCDI_V1 = "https://w3id.org/security/data-integrity/v1";
 
+    /**
+     * Identifies a JSON-LD context document.
+     *
+     * @see <a href="https://www.w3.org/TR/json-ld11/#iana-considerations">IANA
+     *      Considerations</a>
+     */
+    public static final String PROFILE = "http://www.w3.org/ns/json-ld#context";
+
+    /** Immutable index of registered context resources. */
     private static final Map<String, ContextResource> INDEX = Map.of(
 
             VCDM_V2, new ContextResource(
+                    VCDM_V2,
                     "credentials-v2.json",
+                    "SHA-256",
                     "59955ced6697d61e03f2b2556febe5308ab16842846f5b586d7f1f7adec92734"),
 
             VCDI_V2, new ContextResource(
+                    VCDI_V2,
                     "vcdi-v2.json",
+                    "SHA-256",
                     "67f21e6e33a6c14e5ccfd2fc7865f7474fb71a04af7e94136cb399dfac8ae8f4"),
 
             DID_V1, new ContextResource(
+                    DID_V1,
                     "did-v1.json",
+                    "SHA-256",
                     "4f3eae5568c9c5f036a082088f9e192019ee06faa78973c87ff91d5421b88dad"),
 
             ED25519_2020_V1, new ContextResource(
+                    ED25519_2020_V1,
                     "ed25519-2020-v1.json",
+                    "SHA-256",
                     "b9e1ab971fd8bf2c7553e0c4a9438e0b9450afde1ea1ca5b2492368b9f549588"),
 
             MULTIKEY_V1, new ContextResource(
+                    MULTIKEY_V1,
                     "multikey-v1.json",
+                    "SHA-256",
                     "ba2c182de2d92f7e47184bcca8fcf0beaee6d3986c527bf664c195bbc7c58597"),
 
             JWK_V1, new ContextResource(
+                    JWK_V1,
                     "jwk-v1.json",
+                    "SHA-256",
                     "0f14b62f6071aafe00df265770ea0c7508e118247d79b7d861a406d2aa00bece"),
 
             CID_V1, new ContextResource(
+                    CID_V1,
                     "cid-v1.json",
+                    "SHA-256",
                     "ea216ecc1cb02cd39b693dba2250141e270ba0bf95890be107dd9a9e8e43de85"),
 
             VCDM_V1, new ContextResource(
+                    VCDM_V1,
                     "credentials-v1.json",
+                    "SHA-256",
                     "ab4ddd9a531758807a79a5b450510d61ae8d147eab966cc9a200c07095b0cdcc"),
 
             VCDI_V1, new ContextResource(
+                    VCDI_V1,
                     "vcdi-v1.json",
+                    "SHA-256",
                     "b5d829bd09aa7c42abc6efa0c8ed7635313b5487f37ccfce3ecd149ca9418554"));
+
+    /** Buffer size used when computing message digests. */
+    private static final int DIGEST_BUFFER_SIZE = 32 * 1024;
+
+    /** HTTP Accept header value for JSON-LD context documents. */
+    private static final String ACCEPT_HEADER = "application/ld+json;profile=\"http://www.w3.org/ns/json-ld#context\",application/json;q=0.9,*/*;q=0.1";
+
+    private SecurityContexts() {
+        // non-instantiable, static instance
+    }
 
     /**
      * Retrieves the context resource associated with the given URI.
      *
-     * @param uri the context URI string
+     * @param uri the context URI
      * @return the corresponding {@link ContextResource}, or {@code null} if not
      *         found
      */
@@ -88,11 +141,15 @@ public final class SecurityContexts {
     }
 
     /**
-     * Opens an input stream for the context resource associated with the given URI.
+     * Opens an input stream for the local context contents associated with the
+     * given URI.
      *
-     * @param uri the context URI string
-     * @return an {@link InputStream} for the resource, or {@code null} if the URI
-     *         is not indexed or the resource is missing
+     * <p>
+     * The caller is responsible for closing the returned stream.
+     *
+     * @param uri the context URI
+     * @return an {@link InputStream} for the local context contents, or
+     *         {@code null} if not found
      */
     public static InputStream contextAsStream(String uri) {
         var resource = INDEX.get(uri);
@@ -100,11 +157,11 @@ public final class SecurityContexts {
     }
 
     /**
-     * Returns the context resource contents as a byte array.
+     * Returns the local context contents as a byte array.
      *
-     * @param uri the context URI string
-     * @return a byte array containing the resource contents, or {@code null} if the
-     *         URI is not indexed or the resource is not found
+     * @param uri the context URI
+     * @return a byte array containing the local context contents, or {@code null}
+     *         if not found
      * @throws UncheckedIOException if an I/O error occurs while reading the
      *                              resource
      */
@@ -123,8 +180,126 @@ public final class SecurityContexts {
     }
 
     /**
-     * Represents a static context resource together with its expected SHA-256
-     * digest.
+     * Computes the message digest of the contents of an input stream.
+     * <p>
+     * The stream is consumed but not closed by this method.
+     *
+     * @param is        the input stream whose contents are to be digested
+     * @param algorithm the algorithm used to compute the context digest
+     * @return the computed digest
+     * @throws IllegalStateException if the digest algorithm is unavailable
+     * @throws IOException           if an I/O error occurs while reading the stream
+     */
+    public static byte[] computeDigest(InputStream is, String algorithm) throws IOException {
+
+        Objects.requireNonNull(is);
+        Objects.requireNonNull(algorithm);
+
+        try {
+            var digestor = MessageDigest.getInstance(algorithm);
+
+            byte[] buffer = new byte[DIGEST_BUFFER_SIZE];
+
+            int count;
+            while ((count = is.read(buffer)) != -1) {
+                if (count > 0) {
+                    digestor.update(buffer, 0, count);
+                }
+            }
+
+            return digestor.digest();
+
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Validates the supplied resource contents against the digest.
+     *
+     * @param resource  the resource contents
+     * @param algorithm the algorithm used to compute the context digest
+     * @return {@code true} if the contents match the expected digest; {@code false}
+     *         otherwise
+     * @throws IllegalStateException if the algorithm is unavailable
+     */
+    public static boolean isValid(byte[] resource, String algorithm, byte[] digest) {
+        try {
+            return MessageDigest.isEqual(
+                    digest,
+                    MessageDigest.getInstance(algorithm).digest(resource));
+
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Validates the supplied resource stream against the digest.
+     *
+     * <p>
+     * The stream is consumed but not closed by this method.
+     *
+     * @param is        the resource input stream
+     * @param algorithm the algorithm used to compute the context digest
+     * @return {@code true} if the contents match the expected digest; {@code false}
+     *         otherwise
+     * @throws IllegalStateException if the algorithm is unavailable
+     * @throws IOException           if an I/O error occurs while reading the stream
+     */
+    public static boolean isValid(InputStream is, String algorithm, byte[] digest) throws IOException {
+        return is != null && MessageDigest.isEqual(
+                digest,
+                computeDigest(is, algorithm));
+    }
+
+    /**
+     * Fetches the origin context by resolving the context URI.
+     *
+     * <p>
+     * The request advertises support for JSON-LD context documents and JSON
+     * responses. Only HTTP 200 responses are accepted.
+     *
+     * <p>
+     * The caller is responsible for closing the returned input stream.
+     *
+     * @param uri     the context URI
+     * @param client  the HTTP client to use
+     * @param timeout the request timeout
+     * @return the origin context contents as an input stream, or {@code null} if
+     *         the response status is other than 200
+     * @throws IllegalArgumentException if the URI is invalid
+     * @throws IOException              if an I/O error occurs while reading the
+     *                                  origin context
+     */
+    public static InputStream fetch(String uri, HttpClient client, Duration timeout) throws IOException {
+
+        Objects.requireNonNull(uri, "uri");
+        Objects.requireNonNull(client, "client");
+        Objects.requireNonNull(timeout, "timeout");
+
+        var request = HttpRequest.newBuilder(URI.create(uri))
+                .GET()
+                .header("Accept", ACCEPT_HEADER)
+                .timeout(timeout)
+                .build();
+
+        try {
+            var response = client.send(request, BodyHandlers.ofInputStream());
+
+            if (response.statusCode() == 200) {
+                return response.body();
+
+            }
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return null;
+    }
+
+    /**
+     * Represents a local context together with its digest.
      *
      * <p>
      * The digest can be obtained, for example, with:
@@ -133,76 +308,74 @@ public final class SecurityContexts {
      * curl -sL -H "Accept: application/ld+json" CONTEXT | openssl dgst -sha256
      * }</pre>
      *
-     * @param resource     the relative classpath resource name
-     * @param sha256Digest the expected SHA-256 digest
+     * @param uri       the context identifier
+     * @param name      the relative classpath resource name
+     * @param algorithm the algorithm used to compute the context digest
+     * @param digest    the context digest
      */
     public static record ContextResource(
-            String resource,
-            byte[] sha256Digest) {
+            String uri,
+            String name,
+            String algorithm,
+            byte[] digest) {
 
         public ContextResource {
-            Objects.requireNonNull(resource, "resource name must not be null");
-            Objects.requireNonNull(sha256Digest, "SHA-256 digest must not be null");
-        }
+            Objects.requireNonNull(uri, "uri must not be null");
+            Objects.requireNonNull(name, "classpath resource name must not be null");
+            Objects.requireNonNull(algorithm, "digest algorithm must not be null");
+            Objects.requireNonNull(digest, "digest value must not be null");
 
-        /**
-         * Constructs a context resource using a hexadecimal string representation of
-         * the SHA-256 digest.
-         *
-         * @param resource the relative path name of the resource file
-         * @param hash     the hex-encoded SHA-256 digest string
-         */
-        public ContextResource(String resource, String hash) {
-            this(resource, HexFormat.of().parseHex(hash));
-        }
-
-        /**
-         * Validates that the resource content matches its SHA-256 digest.
-         *
-         * @return {@code true} if the resource content matches the expected digest;
-         *         {@code false} otherwise
-         * @throws NullPointerException  if the resource is not found
-         * @throws IllegalStateException if the SHA-256 algorithm is unavailable
-         * @throws UncheckedIOException  if an I/O error occurs while reading the
-         *                               resource
-         */
-        public boolean isValid() {
-            return isValid(asBytes());
-        }
-
-        /**
-         * Validates that the supplied resource content matches its SHA-256 digest.
-         *
-         * @param resource the resource content to validate
-         * @return {@code true} if the computed digest matches the expected digest;
-         *         {@code false} otherwise
-         * @throws IllegalStateException if SHA-256 algorithm is unavailable
-         */
-        public boolean isValid(byte[] resource) {
-            try {
-                var digestor = MessageDigest.getInstance("SHA-256");
-
-                var digest = digestor.digest(resource);
-
-                return Arrays.equals(sha256Digest, digest);
-
-            } catch (NoSuchAlgorithmException e) {
-                throw new IllegalStateException(e);
+            if (name.isBlank()) {
+                throw new IllegalArgumentException(
+                        "Local resource name must not be blank");
             }
         }
 
         /**
-         * Returns the context resource contents as a byte array.
+         * Constructs a local context using a hexadecimal string representation of the
+         * digest.
          *
-         * @return a byte array containing the resource contents, or {@code null} if the
-         *         resource is not found
-         * @throws UncheckedIOException if an I/O error occurs while reading the
-         *                              resource
+         * @param uri       the context identifier
+         * @param name      the relative classpath resource name
+         * @param algorithm the algorithm used to compute the context digest
+         * @param digest    the context digest
+         */
+        public ContextResource(String uri, String name, String algorithm, String digest) {
+            this(uri, name, algorithm, HexFormat.of().parseHex(digest));
+        }
+
+        /**
+         * Validates the local context.
+         *
+         * @return {@code true} if the local context contents match the expected digest;
+         *         {@code false} otherwise
+         * @throws UncheckedIOException  if an I/O error occurs while reading the local
+         *                               context
+         * @throws IllegalStateException if the algorithm is unavailable
+         */
+        public boolean isValid() {
+            try (var is = asStream()) {
+                return SecurityContexts.isValid(is, algorithm, digest);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        /**
+         * Returns the local context contents as a byte array.
+         *
+         * @return a byte array containing the local context contents, or {@code null}
+         *         if the context is not found
+         * @throws UncheckedIOException if an I/O error occurs while reading the local
+         *                              context
          */
         public byte[] asBytes() {
             try {
                 try (var is = asStream()) {
-                    return is != null ? is.readAllBytes() : null;
+                    if (is != null) {
+                        return is.readAllBytes();
+                    }
+                    return null;
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -210,20 +383,48 @@ public final class SecurityContexts {
         }
 
         /**
-         * Opens an {@link InputStream} to read the resource file.
+         * Opens an {@link InputStream} to read the local context contents.
+         * <p>
+         * The caller is responsible for closing the returned stream.
          *
-         * @return an {@link InputStream} for the resource, or {@code null} if not found
+         * @return the resource input stream, or {@code null} if the resource cannot be
+         *         found
          */
         public InputStream asStream() {
-            return SecurityContexts.class.getResourceAsStream(resource);
+            return SecurityContexts.class.getResourceAsStream(name);
         }
 
         /**
-         * @deprecated Use {@link #asStream()}
+         * Checks whether the local context digest match the origin context,
+         *
+         * <p>
+         * The origin context is fetched and its digest is compared with the expected
+         * digest registered. The local context is not read by this method.
+         *
+         * @param client  the HTTP client to use
+         * @param timeout the request timeout
+         * @return {@code true} if the origin context matches the registered digest;
+         *         {@code false} otherwise
+         * @throws IOException           if reading the origin context fails
+         * @throws IllegalStateException if the algorithm is unavailable
          */
-        @Deprecated
+        public boolean isUpToDate(HttpClient client, Duration timeout) throws IOException {
+            try (var is = fetch(uri, client, timeout)) {
+                return SecurityContexts.isValid(is, algorithm, digest);
+            }
+        }
+
+        /**
+         * Opens an input stream to read the local context.
+         *
+         * @return the local context content input stream, or {@code null} if the local
+         *         context cannot be found
+         * 
+         * @deprecated Use {@link #asStream()} instead.
+         */
+        @Deprecated(since = "2.0", forRemoval = true)
         public InputStream asInputStream() {
-            return SecurityContexts.class.getResourceAsStream(resource);
+            return asStream();
         }
     }
 }
