@@ -3,6 +3,7 @@ package com.apicatalog.di;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -23,8 +24,11 @@ import com.apicatalog.jcs.Jcs;
 import com.apicatalog.jsonld.JsonLd;
 import com.apicatalog.jsonld.JsonLdException;
 import com.apicatalog.jsonld.Options;
+import com.apicatalog.jsonld.loader.DocumentLoader;
+import com.apicatalog.jsonld.loader.StaticLoader;
 import com.apicatalog.rdf.canon.RdfCanon;
 import com.apicatalog.security.Digestor;
+import com.apicatalog.security.vocab.SecurityContexts;
 import com.apicatalog.tree.io.Tree;
 import com.apicatalog.tree.io.jakcson.Jackson2Parser;
 import com.apicatalog.trust.lexical.PropertyMapAccessor;
@@ -38,9 +42,31 @@ import com.apicatalog.trust.semantic.GraphProofCursor;
 import com.apicatalog.trust.semantic.GraphUpdater;
 import com.apicatalog.trust.semantic.SemanticModel;
 import com.apicatalog.trust.semantic.SemanticModel.GraphCanonizer;
+import com.apicatalog.web.media.MediaType;
 import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.JsonParseException;
 
 class Resources {
+
+    static final DocumentLoader LOADER = StaticLoader.builder()
+            .reader(Resources::read)
+            .classpath(SecurityContexts.VCDM_V1,
+                    SecurityContexts.context(SecurityContexts.VCDM_V1).name(), SecurityContexts.class)
+            .classpath(SecurityContexts.VCDM_V2,
+                    SecurityContexts.context(SecurityContexts.VCDM_V2).name(), SecurityContexts.class)
+            .classpath(SecurityContexts.ED25519_2020_V1,
+                    SecurityContexts.context(SecurityContexts.ED25519_2020_V1).name(), SecurityContexts.class)
+            .classpath(SecurityContexts.VCDI_V2,
+                    SecurityContexts.context(SecurityContexts.VCDI_V2).name(), SecurityContexts.class)
+            .classpath(
+                    "https://www.w3.org/ns/credentials/examples/v2",
+                    "context/examples-v2.json",
+                    Resources.class)
+            .classpath(
+                    "https://w3id.org/citizenship/v4rc1",
+                    "context/citizenship-v4rc1.json",
+                    Resources.class)
+            .build();
 
     static final JsonFactory JACKSON_FACTORY = JsonFactory.builder().build();
 
@@ -137,6 +163,18 @@ class Resources {
         }
     }
 
+    static final Object read(MediaType type, Reader reader) {
+        try (var parser = new Jackson2Parser(JACKSON_FACTORY.createParser(reader))) {
+            return Tree.read(parser);
+
+        } catch (JsonParseException e) {
+            throw new IllegalStateException(e);
+
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     static final Stream<String> stream() {
         return Stream.of(new File(Resources.class.getResource("").getPath()).listFiles())
                 .filter(File::isFile)
@@ -148,9 +186,9 @@ class Resources {
         try {
             switch (document) {
             case Map<?, ?> map ->
-                JsonLd.toRdf((Map<String, ?>) map, consumer::accept, Options.with(ContextLoader.instance()));
+                JsonLd.toRdf((Map<String, ?>) map, consumer::accept, Options.with(LOADER));
             case Collection<?> col ->
-                JsonLd.toRdf(col, consumer::accept, Options.with(ContextLoader.instance()));
+                JsonLd.toRdf(col, consumer::accept, Options.with(LOADER));
             default -> throw new IllegalArgumentException();
             }
 
@@ -161,7 +199,7 @@ class Resources {
 
     static final List<?> expand(Map<String, ?> document) {
         try {
-            return (List<?>) JsonLd.expand(document, Options.with(ContextLoader.instance()));
+            return (List<?>) JsonLd.expand(document, Options.with(LOADER));
 
         } catch (JsonLdException e) {
             throw new IllegalStateException(e);

@@ -51,7 +51,15 @@ The following cryptographic suites are supported out-of-the-box.
 
 ## 🤝 Contributing
 
-Contributions of all kinds are welcome - whether it’s code, documentation, testing, or community support! Please open PR or issue to get started.
+Contributions of all kinds are welcome - whether it’s code, documentation, testing, or community support! Please open a pull request or issue to get started.
+
+### 🌟 Promote
+- Star ⭐ and share the project  
+- Write a blog post, article, or social media post about it  
+- Help answer questions or guide new contributors  
+
+### 💖 Sponsor
+Your support helps sustain development.
 
 ## 📚 Resources
 

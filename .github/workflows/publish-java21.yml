@@ -1,4 +1,4 @@
-name: Publish to the Maven Central
+name: Publish Java 21
 
 on:
   workflow_dispatch:
