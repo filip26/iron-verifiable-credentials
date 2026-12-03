@@ -10,6 +10,7 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
@@ -130,11 +131,28 @@ public final class SecurityContexts {
     }
 
     /**
-     * Retrieves the context resource associated with the given URI.
+     * Returns the URIs of all registered local security contexts.
+     *
+     * @return an immutable set containing the registered context URIs
+     */
+    public static Set<String> uris() {
+        return INDEX.keySet();
+    }
+
+    /**
+     * Returns all registered local security contexts.
+     *
+     * @return an immutable collection containing the registered contexts
+     */
+    public static Collection<ContextResource> contexts() {
+        return INDEX.values();
+    }
+
+    /**
+     * Retrieves the local context resource associated with the given URI.
      *
      * @param uri the context URI
-     * @return the corresponding {@link ContextResource}, or {@code null} if not
-     *         found
+     * @return the corresponding context resource, or {@code null} if not found
      */
     public static ContextResource context(String uri) {
         return INDEX.get(uri);
@@ -168,15 +186,6 @@ public final class SecurityContexts {
     public static byte[] contextAsBytes(String uri) {
         var resource = INDEX.get(uri);
         return resource != null ? resource.asBytes() : null;
-    }
-
-    /**
-     * Returns the URIs of all registered security contexts.
-     *
-     * @return an immutable set containing the registered context URIs
-     */
-    public static Set<String> uris() {
-        return INDEX.keySet();
     }
 
     /**
@@ -215,19 +224,19 @@ public final class SecurityContexts {
     }
 
     /**
-     * Validates the supplied resource contents against the digest.
+     * Validates the supplied resource contents against the context digest.
      *
-     * @param resource  the resource contents
+     * @param content   the resource contents
      * @param algorithm the algorithm used to compute the context digest
-     * @return {@code true} if the contents match the expected digest; {@code false}
-     *         otherwise
+     * @return {@code true} if the contents match the expected context digest;
+     *         {@code false} otherwise
      * @throws IllegalStateException if the algorithm is unavailable
      */
-    public static boolean isValid(byte[] resource, String algorithm, byte[] digest) {
+    public static boolean isValid(byte[] content, String algorithm, byte[] digest) {
         try {
             return MessageDigest.isEqual(
                     digest,
-                    MessageDigest.getInstance(algorithm).digest(resource));
+                    MessageDigest.getInstance(algorithm).digest(content));
 
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
@@ -240,17 +249,18 @@ public final class SecurityContexts {
      * <p>
      * The stream is consumed but not closed by this method.
      *
-     * @param is        the resource input stream
-     * @param algorithm the algorithm used to compute the context digest
+     * @param is        the resource input stream; must not be {@code null}
+     * @param algorithm the algorithm used to compute the context digest; must not
+     *                  be {@code null}
      * @return {@code true} if the contents match the expected digest; {@code false}
      *         otherwise
      * @throws IllegalStateException if the algorithm is unavailable
      * @throws IOException           if an I/O error occurs while reading the stream
      */
     public static boolean isValid(InputStream is, String algorithm, byte[] digest) throws IOException {
-        return is != null && MessageDigest.isEqual(
+        return MessageDigest.isEqual(
                 digest,
-                computeDigest(is, algorithm));
+                computeDigest(Objects.requireNonNull(is), algorithm));
     }
 
     /**
@@ -355,7 +365,7 @@ public final class SecurityContexts {
          */
         public boolean isValid() {
             try (var is = asStream()) {
-                return SecurityContexts.isValid(is, algorithm, digest);
+                return is != null && SecurityContexts.isValid(is, algorithm, digest);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
