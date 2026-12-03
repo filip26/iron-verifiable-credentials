@@ -11,6 +11,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Objects;
@@ -311,6 +312,12 @@ public final class SecurityContexts {
             Thread.currentThread().interrupt();
         }
         return null;
+    }
+
+    public static Map<String, String> classpathMapping() {
+        var mapping = HashMap.<String, String>newHashMap(INDEX.size());
+        INDEX.forEach((uri, context) -> mapping.put(uri, context.name));
+        return mapping;
     }
 
     /**
