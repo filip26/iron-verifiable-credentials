@@ -127,6 +127,9 @@ public final class SecurityContexts {
     /** HTTP Accept header value for JSON-LD context documents. */
     private static final String ACCEPT_HEADER = "application/ld+json;profile=\"http://www.w3.org/ns/json-ld#context\",application/json;q=0.9,*/*;q=0.1";
 
+    private static final String CLASSPATH_BASE = "/" + SecurityContexts.class.getPackageName().replaceAll("\\.", "/")
+            + "/";
+
     private SecurityContexts() {
         // non-instantiable, static instance
     }
@@ -314,9 +317,9 @@ public final class SecurityContexts {
         return null;
     }
 
-    public static Map<String, String> classpathMapping() {
+    public static Map<String, String> classpaths() {
         var mapping = HashMap.<String, String>newHashMap(INDEX.size());
-        INDEX.forEach((uri, context) -> mapping.put(uri, context.name));
+        INDEX.forEach((uri, context) -> mapping.put(uri, context.classpath()));
         return mapping;
     }
 
@@ -432,6 +435,10 @@ public final class SecurityContexts {
             try (var is = fetch(uri, client, timeout)) {
                 return is != null && SecurityContexts.isValid(is, algorithm, digest);
             }
+        }
+
+        public String classpath() {
+            return CLASSPATH_BASE + name;
         }
 
         /**
