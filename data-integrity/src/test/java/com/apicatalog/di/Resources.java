@@ -50,22 +50,15 @@ class Resources {
 
     static final DocumentLoader LOADER = StaticLoader.builder()
             .reader(Resources::read)
-            .classpath(SecurityContexts.VCDM_V1,
-                    SecurityContexts.context(SecurityContexts.VCDM_V1).name(), SecurityContexts.class)
-            .classpath(SecurityContexts.VCDM_V2,
-                    SecurityContexts.context(SecurityContexts.VCDM_V2).name(), SecurityContexts.class)
-            .classpath(SecurityContexts.ED25519_2020_V1,
-                    SecurityContexts.context(SecurityContexts.ED25519_2020_V1).name(), SecurityContexts.class)
-            .classpath(SecurityContexts.VCDI_V2,
-                    SecurityContexts.context(SecurityContexts.VCDI_V2).name(), SecurityContexts.class)
+            // import all registered security contexts
+            .classpath(SecurityContexts.classpaths())
+            // register custom contexts
             .classpath(
                     "https://www.w3.org/ns/credentials/examples/v2",
-                    "context/examples-v2.json",
-                    Resources.class)
+                    "context/examples-v2.json")
             .classpath(
                     "https://w3id.org/citizenship/v4rc1",
-                    "context/citizenship-v4rc1.json",
-                    Resources.class)
+                    "context/citizenship-v4rc1.json")
             .build();
 
     static final JsonFactory JACKSON_FACTORY = JsonFactory.builder().build();
