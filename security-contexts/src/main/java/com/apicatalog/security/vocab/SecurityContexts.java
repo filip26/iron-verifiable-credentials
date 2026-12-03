@@ -153,6 +153,18 @@ public final class SecurityContexts {
     }
 
     /**
+     * Returns a mapping from registered context URIs to their full classpath
+     * resource paths.
+     *
+     * @return an immutable map of context URIs to classpath resource paths
+     */
+    public static Map<String, String> classpaths() {
+        var classpaths = HashMap.<String, String>newHashMap(INDEX.size());
+        INDEX.forEach((uri, context) -> classpaths.put(uri, context.classpath()));
+        return Map.copyOf(classpaths);
+    }
+
+    /**
      * Retrieves the local context resource associated with the given URI.
      *
      * @param uri the context URI
@@ -317,12 +329,6 @@ public final class SecurityContexts {
         return null;
     }
 
-    public static Map<String, String> classpaths() {
-        var mapping = HashMap.<String, String>newHashMap(INDEX.size());
-        INDEX.forEach((uri, context) -> mapping.put(uri, context.classpath()));
-        return mapping;
-    }
-
     /**
      * Represents a local context together with its digest.
      * <p>
@@ -437,6 +443,11 @@ public final class SecurityContexts {
             }
         }
 
+        /**
+         * Returns the full classpath path to the context resource.
+         *
+         * @return the classpath resource path
+         */
         public String classpath() {
             return CLASSPATH_BASE + name;
         }
