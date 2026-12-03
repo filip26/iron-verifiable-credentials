@@ -35,7 +35,7 @@ import com.apicatalog.trust.model.Model;
 import com.apicatalog.trust.proof.Proof;
 import com.apicatalog.trust.proof.ProofVerifier;
 
-public class VerifierTest {
+class VerifierTest {
 
     static final ContextAwareResolver MODEL_RESOLVER = ContextAwareResolver.newBuilder()
 
@@ -82,7 +82,7 @@ public class VerifierTest {
     @Disabled
     void testVerify(String resource) throws Throwable {
 
-        var signed = Resources.getMap(resource);
+        var signed = Resources.readMap(resource);
 
         var contexts = ContextAwareResolver.getContexts(signed);
 

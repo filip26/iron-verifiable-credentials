@@ -8,6 +8,7 @@ import java.security.SignatureException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,9 +20,6 @@ import com.apicatalog.di.signature.ProofValue;
 import com.apicatalog.multibase.Multibase;
 import com.apicatalog.security.AsymmetricSigner;
 import com.apicatalog.security.Digestor;
-import com.apicatalog.tree.io.Tree;
-import com.apicatalog.tree.io.TreeEmitter;
-import com.apicatalog.tree.io.java.NativeComposer;
 import com.apicatalog.trust.payload.DigestiblePayload;
 import com.apicatalog.trust.payload.PayloadGenerator;
 import com.apicatalog.trust.proof.Proof;
@@ -74,41 +72,32 @@ public final class Ed25519Signature2020 implements Proof {
     }
 
     public static Map<String, ?> compact(Ed25519Signature2020 proof) {
-        var composer = new NativeComposer<Map<String, ? extends Object>>();
-        compact(proof, composer);
-        return composer.compose();
-    }
 
-    public static void compact(Ed25519Signature2020 proof, TreeEmitter emitter) {
-        var writer = Tree.newPropertyTree(emitter)
-                .beginMap();
+        var compacted = HashMap.<String, Object>newHashMap(6);
 
         if (proof.context != null && !proof.context.isEmpty()) {
 
             if (proof.context.size() > 1) {
-                writer.beginSequence("@context");
-
-                for (var ctx : proof.context) {
-                    writer.element((String) ctx);
-                }
-
-                writer.endSequence();
+                compacted.put("@context", proof.context);
 
             } else {
-                writer.entry("@context", (String) proof.context.getFirst());
+                compacted.put("@context", proof.context.getFirst());
             }
         }
-        writer.entry(KEY_TYPE, proof.type())
-                .entry(KEY_CREATED, proof.created, Instant::toString)
-                .entry(KEY_VERIFICATION_METHOD, proof.verificationMethod)
-                .entry(KEY_PURPOSE, proof.purpose != null ? proof.purpose.key() : null);
-        if (proof.signature != null) {
-            writer.entry(
-                    KEY_PROOF_VALUE,
-                    proof.signature.toByteArray(),
-                    Multibase.BASE_58_BTC::encode);
+
+        compacted.put(KEY_TYPE, proof.type());
+        if (proof.created != null) {
+            compacted.put(KEY_CREATED, proof.created.toString());
         }
-        writer.endMap();
+        compacted.put(KEY_VERIFICATION_METHOD, proof.verificationMethod);
+        compacted.put(KEY_PURPOSE, proof.purpose != null ? proof.purpose.key() : null);
+
+        if (proof.signature != null) {
+            compacted.put(
+                    KEY_PROOF_VALUE,
+                    Multibase.BASE_58_BTC.encode(proof.signature.toByteArray()));
+        }
+        return compacted;
     }
 
     public static Ed25519Signature2020 generateProof(

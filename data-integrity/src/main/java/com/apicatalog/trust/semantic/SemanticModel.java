@@ -1,17 +1,12 @@
 package com.apicatalog.trust.semantic;
 
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.SequencedCollection;
 import java.util.Set;
-import java.util.function.BiConsumer;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 
-import com.apicatalog.di.suite.CryptoSuite;
 import com.apicatalog.trust.Document;
 import com.apicatalog.trust.model.Model;
 import com.apicatalog.trust.payload.PayloadGenerator;

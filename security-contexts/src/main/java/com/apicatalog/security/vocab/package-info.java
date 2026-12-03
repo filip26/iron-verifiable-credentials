@@ -11,7 +11,7 @@
  * // Obtain a context resource by URI
  * ContextResource resource = SecurityContexts.context("https://www.w3.org/ns/credentials/v2");
  * 
- * // Verify resource content against its SHA-256 digest
+ * // Verify resource content against its digest
  * if (resource != null && resource.isValid()) {
  *     // Resource integrity confirmed
  * }

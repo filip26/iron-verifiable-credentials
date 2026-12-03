@@ -16,9 +16,6 @@ import java.util.function.Supplier;
 import com.apicatalog.di.proof.c14n.StaticJCS;
 import com.apicatalog.di.proof.c14n.StaticRDFC;
 import com.apicatalog.di.suite.CryptoSuite;
-import com.apicatalog.tree.io.Tree;
-import com.apicatalog.tree.io.TreeEmitter;
-import com.apicatalog.tree.io.java.NativeComposer;
 import com.apicatalog.trust.lexical.LexicalModel;
 import com.apicatalog.trust.lexical.PropertyProofMapper;
 import com.apicatalog.trust.model.Model;
@@ -269,72 +266,70 @@ public final class DataIntegrityProof implements Proof {
     }
 
     public Map<String, ?> compact() {
-        var composer = new NativeComposer<Map<String, ? extends Object>>();
-        compact(this, composer, isCompactContext);
-        return composer.compose();
+        return compact(this);
     }
 
-    private static void compact(DataIntegrityProof proof, TreeEmitter emitter, boolean isCompactContext) {
+    public Map<String, ?> compact(DataIntegrityProof proof) {
 
-        var writer = Tree.newPropertyTree(emitter).beginMap();
+        var compacted = HashMap.<String, Object>newHashMap(13);
 
         if (proof.context != null && !proof.context.isEmpty()) {
 
             if (!isCompactContext || proof.context.size() > 1) {
-                writer.beginSequence("@context");
-
-                for (var ctx : proof.context) {
-                    writer.element(ctx);
-                }
-
-                writer.endSequence();
+                compacted.put("@context", proof.context);
 
             } else {
-                writer.entry("@context", proof.context.getFirst());
+                compacted.put("@context", proof.context.getFirst());
             }
         }
 
-        writer.entry(KEY_ID, proof.id())
-                .entry(KEY_TYPE, proof.type())
-                .entry(KEY_CRYPTOSUITE, proof.cryptosuite(), CryptoSuite::id)
-                .entry(KEY_CREATED, proof.created(), Instant::toString)
-                .entry(KEY_EXPIRES, proof.expires(), Instant::toString);
+        compacted.put(KEY_ID, proof.id);
+        compacted.put(KEY_TYPE, proof.type());
+
+        if (proof.cryptosuite != null) {
+            compacted.put(KEY_CRYPTOSUITE, proof.cryptosuite.id());
+        }
+
+        if (proof.created != null) {
+            compacted.put(KEY_CREATED, proof.created.toString());
+        }
+
+        if (proof.expires != null) {
+            compacted.put(KEY_EXPIRES, proof.expires.toString());
+        }
 
         if (proof.domains() != null && !proof.domains().isEmpty()) {
             if (proof.domains().size() == 1) {
-                writer.entry(KEY_DOMAIN, proof.domains().iterator().next());
+                compacted.put(KEY_DOMAIN, proof.domains().getFirst());
+
             } else {
-                writer.beginSequence(KEY_DOMAIN);
-                for (var domain : proof.domains()) {
-                    writer.element(domain);
-                }
-                writer.endSequence();
+                compacted.put(KEY_DOMAIN, proof.domain);
             }
         }
 
-        writer.entry(KEY_CHALLENGE, proof.challenge())
-                .entry(KEY_NONCE, proof.nonce())
-                .entry(KEY_VERIFICATION_METHOD, proof.verificationMethod())
-                .entry(KEY_PURPOSE, proof.purpose() != null ? proof.purpose().key() : null);
+        compacted.put(KEY_CHALLENGE, proof.challenge());
+        compacted.put(KEY_NONCE, proof.nonce());
+        compacted.put(KEY_VERIFICATION_METHOD, proof.verificationMethod());
+        compacted.put(KEY_PURPOSE, proof.purpose() != null ? proof.purpose().key() : null);
 
-        if (proof.cryptosuite() != null) {
-            writer.entry(KEY_PROOF_VALUE, proof.signature(), proof.cryptosuite()::encode);
-        } else {
-            writer.entry(KEY_PROOF_VALUE, proof.signature(), Signature::toString);
+        if (proof.signature() != null) {
+            if (proof.cryptosuite() != null) {
+                compacted.put(KEY_PROOF_VALUE, proof.cryptosuite().encode(proof.signature()));
+
+            } else {
+                compacted.put(KEY_PROOF_VALUE, proof.signature().toString());
+            }
         }
 
         if (proof.previous() != null && !proof.previous().isEmpty()) {
             if (proof.previous().size() == 1) {
-                writer.entry(KEY_PREVIOUS_PROOF, proof.previous().iterator().next());
+                compacted.put(KEY_PREVIOUS_PROOF, proof.previous().iterator().next());
+
             } else {
-                writer.beginSequence(KEY_PREVIOUS_PROOF);
-                for (var previousProof : proof.previous()) {
-                    writer.element(previousProof);
-                }
-                writer.endSequence();
+                compacted.put(KEY_PREVIOUS_PROOF, proof.previousProof);
             }
         }
-        writer.endMap();
+        return compacted;
     }
 
     public static Function<DataIntegrityProof, byte[]> getProofCanonizer(String c14n) {
@@ -443,7 +438,7 @@ public final class DataIntegrityProof implements Proof {
                 for (var ctx : KNOWN_CONTEXTS) {
                     if (documentContext.contains(ctx)) {
                         proof.isCompactContext = false;
-                        proof.context = documentContext.stream().map(String.class::cast).toList();  //TODO
+                        proof.context = documentContext.stream().map(String.class::cast).toList(); // TODO
                         return;
                     }
                 }

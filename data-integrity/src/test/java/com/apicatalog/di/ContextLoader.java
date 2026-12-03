@@ -1,19 +1,23 @@
 package com.apicatalog.di;
 
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.util.Map;
 
-import com.apicatalog.jsonld.JsonLdError;
-import com.apicatalog.jsonld.document.Document;
-import com.apicatalog.jsonld.document.JsonDocument;
+import com.apicatalog.jsonld.Document;
 import com.apicatalog.jsonld.loader.DocumentLoader;
-import com.apicatalog.jsonld.loader.DocumentLoaderOptions;
+import com.apicatalog.jsonld.loader.LoaderException;
 import com.apicatalog.security.vocab.SecurityContexts;
+import com.apicatalog.tree.io.Tree;
+import com.apicatalog.tree.io.jakcson.Jackson2Parser;
+import com.apicatalog.web.media.MediaType;
+import com.fasterxml.jackson.core.JsonParseException;
 
-public class ContextLoader implements DocumentLoader {
+public final class ContextLoader implements DocumentLoader {
 
-    static final Map<String, Document> CONTEXTS = Map.of(
+    private static final Map<String, Document> CONTEXTS = Map.of(
             SecurityContexts.VCDM_V1,
             context(SecurityContexts.VCDM_V1),
 
@@ -27,33 +31,44 @@ public class ContextLoader implements DocumentLoader {
             context(SecurityContexts.VCDI_V2),
 
             "https://www.w3.org/ns/credentials/examples/v2",
-            resource("examples-v2.json"),
+            resource("https://www.w3.org/ns/credentials/examples/v2", "examples-v2.json"),
 
             "https://w3id.org/citizenship/v4rc1",
-            resource("citizenship-v4rc1.json"));
+            resource("https://w3id.org/citizenship/v4rc1", "citizenship-v4rc1.json"));
+
+    private static final ContextLoader DEFAULT = new ContextLoader();
+
+    private ContextLoader() {
+        // static class
+    }
+
+    public static DocumentLoader instance() {
+        return DEFAULT;
+    }
 
     @Override
-    public Document loadDocument(URI url, DocumentLoaderOptions options) throws JsonLdError {
+    public Document loadDocument(URI url, Options options) throws LoaderException {
         return CONTEXTS.get(url.toString());
     }
 
-    public static DocumentLoader getInstance() {
-        return new ContextLoader();
+    private static Document resource(String uri, String name) {
+        return document(URI.create(uri), Resources.class.getResourceAsStream("context/" + name));
     }
 
-    static Document resource(String name) {
-        return document(Resources.class.getResourceAsStream("context/" + name));
+    private static Document context(String uri) {
+        return document(URI.create(uri), SecurityContexts.contextAsStream(uri));
     }
 
-    static Document context(String uri) {
-        return document(SecurityContexts.contextAsStream(uri));
-    }
+    private static Document document(URI uri, InputStream is) {
+        try (var parser = Jackson2Parser.newParser(is, Resources.JACKSON_FACTORY)) {
 
-    static Document document(InputStream is) {
-        try {
-            return JsonDocument.of(is);
-        } catch (JsonLdError e) {
+            return new Document(uri, Tree.read(parser), MediaType.JSON_LD, null, null); // TODO set context profile
+
+        } catch (JsonParseException e) {
             throw new IllegalStateException(e);
+
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 }

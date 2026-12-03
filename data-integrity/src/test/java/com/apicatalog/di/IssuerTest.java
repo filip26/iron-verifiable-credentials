@@ -35,7 +35,7 @@ import com.apicatalog.trust.model.ContextAwareResolver;
 import com.apicatalog.trust.model.Model;
 import com.apicatalog.trust.proof.Proof;
 
-public class IssuerTest {
+class IssuerTest {
 
     static final MultibaseDecoder MULTIBASE = MultibaseDecoder.getInstance();
 
@@ -51,9 +51,9 @@ public class IssuerTest {
     @Disabled
     void testIssue(String resource) throws Throwable {
 
-        Map<String, String> keys = Resources.getMap(resource + ".keys.json");
-        Map<String, Object> options = Resources.getMap(resource + ".options.json");
-        Map<String, Object> document = Resources.getMap(resource + ".unsigned.json");
+        Map<String, String> keys = Resources.readMap(resource + ".keys.json");
+        Map<String, Object> options = Resources.readMap(resource + ".options.json");
+        Map<String, Object> document = Resources.readMap(resource + ".unsigned.json");
 
         var privateKey = MULTIBASE.decode(keys.get("secretKeyMultibase"));
         var privateKeyCodec = MULTICODEC.getCodec(privateKey).orElseThrow();
@@ -89,8 +89,7 @@ public class IssuerTest {
             throw new IllegalArgumentException(
                     """
                     Unsupported secret key algorithm %s (%d).
-                    """
-                            .formatted(privateKeyCodec.name(), privateKeyCodec.code()));
+                    """.formatted(privateKeyCodec.name(), privateKeyCodec.code()));
         }
 
         final var context = ContextAwareResolver.getContexts(document);
@@ -153,7 +152,7 @@ public class IssuerTest {
             fail("An unsupported proof type " + options.get("type"));
         }
 
-        var expected = Resources.getMap(resource + ".signed.json");
+        var expected = Resources.readMap(resource + ".signed.json");
 
         assertEquals(new String(Jcs.canonize(expected)), new String(Jcs.canonize(issued)));
 
