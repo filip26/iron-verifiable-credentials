@@ -49,6 +49,16 @@ if (resource != null && resource.isValid()) {
 if (resource.isValid(httpClient, timeout)) {
     // Local context integrity confirmed
 }
+
+// Initialize Titanium JSON-LD StaticLoader with all registered contexts
+DocumentLoader loader = StaticLoader.builder()
+    // Setup JSON reader
+    .reader(Resources::read)
+    // Import all registered security contexts
+    .classpath(SecurityContexts.classpaths())
+    // register custom contexts
+    ...
+    .build();
  ```
 
 ## 📦 Installation

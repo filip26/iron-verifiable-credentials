@@ -24,6 +24,8 @@ import java.util.Set;
  * This non-instantiable class maintains an immutable registry mapping context
  * URIs to local classpath resources and their corresponding integrity digests
  * for off-line context retrieval and validation.
+ * <p>
+ * All methods are thread-safe and stateless.
  * 
  * @see <a href="https://www.w3.org/TR/json-ld11/">JSON-LD 1.1</a>
  */
@@ -127,7 +129,9 @@ public final class SecurityContexts {
     /** HTTP Accept header value for JSON-LD context documents. */
     private static final String ACCEPT_HEADER = "application/ld+json;profile=\"http://www.w3.org/ns/json-ld#context\",application/json;q=0.9,*/*;q=0.1";
 
-    private static final String CLASSPATH_BASE = "/" + SecurityContexts.class.getPackageName().replaceAll("\\.", "/")
+    /** Base classpath directory for context resources in this package. */
+    private static final String CLASSPATH_BASE = "/"
+            + SecurityContexts.class.getPackageName().replace('.', '/')
             + "/";
 
     private SecurityContexts() {
