@@ -8,13 +8,11 @@ import java.util.function.Supplier;
 import org.bouncycastle.crypto.ExtendedDigest;
 import org.bouncycastle.crypto.digests.SHA256Digest;
 import org.bouncycastle.crypto.digests.SHA384Digest;
-import org.bouncycastle.crypto.params.ECDomainParameters;
 import org.bouncycastle.crypto.params.ECPrivateKeyParameters;
 import org.bouncycastle.crypto.params.ParametersWithRandom;
 import org.bouncycastle.crypto.signers.ECDSASigner;
 import org.bouncycastle.crypto.signers.HMacDSAKCalculator;
 import org.bouncycastle.crypto.signers.RandomDSAKCalculator;
-import org.bouncycastle.jce.ECNamedCurveTable;
 import org.bouncycastle.util.BigIntegers;
 
 /**
@@ -25,7 +23,7 @@ import org.bouncycastle.util.BigIntegers;
 public final class ECDSASignerBC {
 
     private final ECPrivateKeyParameters privateKeyParams;
-    private final Supplier<ExtendedDigest> digestFactory;
+    private final Supplier<ExtendedDigest> digestorFactory;
 
     private SecureRandom random;
 
@@ -42,7 +40,7 @@ public final class ECDSASignerBC {
             Supplier<ExtendedDigest> digestorFactory,
             SecureRandom random) {
         this.privateKeyParams = privateKeyParams;
-        this.digestFactory = digestorFactory;
+        this.digestorFactory = digestorFactory;
         this.random = random;
     }
 
@@ -69,7 +67,7 @@ public final class ECDSASignerBC {
      */
     public static ECDSASignerBC newP256Instance(byte[] privateKey, SecureRandom random) throws InvalidKeySpecException {
         return new ECDSASignerBC(
-                ECDSAKeyFactoryBC.toPrivateKeyParams("secp256r1", privateKey),
+                ECDSAKeyFactoryBC.toPrivateKeyParams(ECDSAKeyFactoryBC.P256_CURVE_NAME, privateKey),
                 SHA256Digest::new,
                 random);
     }
@@ -97,7 +95,7 @@ public final class ECDSASignerBC {
      */
     public static ECDSASignerBC newP384Instance(byte[] privateKey, SecureRandom random) throws InvalidKeySpecException {
         return new ECDSASignerBC(
-                ECDSAKeyFactoryBC.toPrivateKeyParams("secp384r1", privateKey),
+                ECDSAKeyFactoryBC.toPrivateKeyParams(ECDSAKeyFactoryBC.P384_CURVE_NAME, privateKey),
                 SHA384Digest::new,
                 random);
     }
@@ -110,7 +108,7 @@ public final class ECDSASignerBC {
      */
     public byte[] sign(final byte[] data) {
 
-        final ExtendedDigest digest = digestFactory.get();
+        final ExtendedDigest digest = digestorFactory.get();
 
         var hash = new byte[digest.getDigestSize()];
         digest.update(data, 0, data.length);

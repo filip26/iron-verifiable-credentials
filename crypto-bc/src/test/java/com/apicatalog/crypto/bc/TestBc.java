@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.Stream;
 
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.TestMethodOrder;
@@ -27,6 +28,8 @@ import com.apicatalog.multicodec.codec.KeyCodec;
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class TestBc {
 
+    static final BouncyCastleProvider BC = new BouncyCastleProvider();
+    
     static final MultibaseDecoder MULTIBASE = MultibaseDecoder.getInstance();
 
     static final MulticodecDecoder MULTICODEC = MulticodecDecoder.newInstance(
@@ -41,8 +44,8 @@ class TestBc {
             Multicodec.of("falcon-512-pub", Tag.Key, 4652));
 
     static final Map<String, AsymmetricVerifier> VERIFIERS = Map.of(
-            "P-256", BCECDSAVerifier.getP256Instance()::verify,
-            "P-384", BCECDSAVerifier.getP384Instance()::verify,
+            "P-256", ECDSAVerifierBC.newP256Instance(BC)::verify,
+            "P-384", ECDSAVerifierBC.newP384Instance(BC)::verify,
             "Ed25519", BCEd25519Verifier.getInstance()::verify,
             "ML-DSA-44", BCMLDSAVerifier.get44Instance()::verify);
 
@@ -116,8 +119,8 @@ class TestBc {
     static AsymmetricSigner getDetermisticSigner(String algo, byte[] privateKey)
             throws Throwable {
         return switch (algo) {
-        case "P-256" -> BCECDSASigner.newP256Instance(privateKey)::sign;
-        case "P-384" -> BCECDSASigner.newP384Instance(privateKey)::sign;
+        case "P-256" -> ECDSASignerBC.newP256Instance(privateKey)::sign;
+        case "P-384" -> ECDSASignerBC.newP384Instance(privateKey)::sign;
         case "Ed25519" -> BCEd25519Signer.newInstance(privateKey)::sign;
         default -> throw new IllegalArgumentException("Unsupported algorithm " + algo);
         };
@@ -129,8 +132,8 @@ class TestBc {
         var random = SecureRandom.getInstanceStrong();
 
         return switch (algo) {
-        case "P-256" -> BCECDSASigner.newP256Instance(privateKey, random)::sign;
-        case "P-384" -> BCECDSASigner.newP384Instance(privateKey, random)::sign;
+        case "P-256" -> ECDSASignerBC.newP256Instance(privateKey, random)::sign;
+        case "P-384" -> ECDSASignerBC.newP384Instance(privateKey, random)::sign;
         case "ML-DSA-44" -> BCMLDSASigner.new44Instance(privateKey, random)::sign;
         default -> throw new IllegalArgumentException("Unsupported algorithm " + algo);
         };

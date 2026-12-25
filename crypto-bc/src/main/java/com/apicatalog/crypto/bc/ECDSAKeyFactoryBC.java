@@ -21,8 +21,8 @@ import org.bouncycastle.jce.spec.ECNamedCurveSpec;
 public class ECDSAKeyFactoryBC {
 
     private static final String EC_ALGORITHM = "EC";
-    private static final String P256_CURVE_NAME = "secp256r1";
-    private static final String P384_CURVE_NAME = "secp384r1";
+    public static final String P256_CURVE_NAME = "secp256r1";
+    public static final String P384_CURVE_NAME = "secp384r1";
 
     private static final Provider BC_PROVIDER = new BouncyCastleProvider();
 

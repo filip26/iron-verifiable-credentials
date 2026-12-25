@@ -21,40 +21,45 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
  */
 public final class ECDSAVerifierBC {
 
-    private static ECDSAVerifierBC P256_VERIFIER = new ECDSAVerifierBC(
-            "SHA256withECDSA",
-            "secp256r1");
+    private static final String P256_ALGORITHM = "SHA256withECDSA";
+    private static final String P384_ALGORITHM = "SHA384withECDSA";
 
-    private static ECDSAVerifierBC P384_VERIFIER = new ECDSAVerifierBC(
-            "SHA384withECDSA",
-            "secp384r1");
-
+    private final BouncyCastleProvider provider;
     private final String algorithm;
     private final String curve;
 
-    private ECDSAVerifierBC(String algorithm, String curve) {
+    public ECDSAVerifierBC(BouncyCastleProvider provider, String algorithm, String curve) {
+        this.provider = provider;
         this.algorithm = algorithm;
         this.curve = curve;
     }
 
     /**
-     * Retrieves a verifier instance configured for the P-256 curve (secp256r1) and
-     * SHA-256.
+     * Creates a new verifier instance configured for the P-256 curve (secp256r1)
+     * and SHA-256.
      *
+     * @param provider
      * @return a BCECDSAVerifier instance for P-256
      */
-    public static ECDSAVerifierBC getP256Instance() {
-        return P256_VERIFIER;
+    public static ECDSAVerifierBC newP256Instance(BouncyCastleProvider provider) {
+        return new ECDSAVerifierBC(
+                provider,
+                P256_ALGORITHM,
+                ECDSAKeyFactoryBC.P256_CURVE_NAME);
     }
 
     /**
-     * Retrieves a verifier instance configured for the P-384 curve (secp384r1) and
-     * SHA-384.
-     *
+     * Creates a new verifier instance configured for the P-384 curve (secp384r1)
+     * and SHA-384.
+     * 
+     * @param provider
      * @return a BCECDSAVerifier instance for P-384
      */
-    public static ECDSAVerifierBC getP384Instance() {
-        return P384_VERIFIER;
+    public static ECDSAVerifierBC newP384Instance(BouncyCastleProvider provider) {
+        return new ECDSAVerifierBC(
+                provider,
+                P384_ALGORITHM,
+                ECDSAKeyFactoryBC.P384_CURVE_NAME);
     }
 
     /**
@@ -68,13 +73,16 @@ public final class ECDSAVerifierBC {
      *                             occurs
      * @throws InvalidKeyException if the provided public key is invalid
      */
-    public boolean verify(final byte[] publicKey, final byte[] data, final byte[] signature)
+    public boolean verify(byte[] publicKey, byte[] data, byte[] signature)
             throws SignatureException, InvalidKeyException {
 
         try {
-            var verifier = Signature.getInstance(algorithm, new BouncyCastleProvider());
+            var verifier = Signature.getInstance(algorithm, provider);
 
-            verifier.initVerify(ECDSAKeyFactoryBC.toPublicKey(curve, KeyFactory.getInstance("EC", new BouncyCastleProvider()), publicKey));
+            verifier.initVerify(ECDSAKeyFactoryBC.toPublicKey(
+                    curve,
+                    KeyFactory.getInstance("EC", provider),
+                    publicKey));
 
             verifier.update(data);
 

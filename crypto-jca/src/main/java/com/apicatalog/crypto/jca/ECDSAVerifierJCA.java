@@ -91,7 +91,7 @@ public final class ECDSAVerifierJCA {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         } catch (InvalidKeySpecException e) {
-            throw new IllegalArgumentException(e);
+            throw new InvalidKeyException(e);
         }
     }
 

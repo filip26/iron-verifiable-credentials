@@ -20,6 +20,7 @@ public interface AsymmetricVerifier {
      * @throws SignatureException  if an error occurs during the verification
      *                             operation
      */
-    boolean verify(byte[] publicKey, byte[] data, byte[] signature) throws InvalidKeyException, SignatureException;
+    boolean verify(byte[] publicKey, byte[] data, byte[] signature)
+            throws InvalidKeyException, SignatureException;
 
 }

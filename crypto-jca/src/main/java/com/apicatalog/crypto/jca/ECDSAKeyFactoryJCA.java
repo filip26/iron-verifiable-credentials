@@ -101,7 +101,7 @@ public final class ECDSAKeyFactoryJCA {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         } catch (InvalidParameterSpecException e) {
-            throw new IllegalArgumentException(e);
+            throw new InvalidKeySpecException(e);
         }
     }
 
