@@ -13,13 +13,13 @@ import java.security.spec.X509EncodedKeySpec;
  * A verifier implementation for the ML-DSA algorithm using the Java
  * Cryptography Architecture (JCA).
  */
-public final class JcaMLDSAVerifier {
+public final class MLDSAVerifierJCA {
 
     private static final String ALGORITHM = "ML-DSA-44";
 
-    private static final JcaMLDSAVerifier INSTANCE = new JcaMLDSAVerifier();
+    private static final MLDSAVerifierJCA INSTANCE = new MLDSAVerifierJCA();
 
-    private JcaMLDSAVerifier() {
+    private MLDSAVerifierJCA() {
         // protected, reserved
     }
 
@@ -28,7 +28,7 @@ public final class JcaMLDSAVerifier {
      *
      * @return the ML-DSA-44 verifier instance
      */
-    public static JcaMLDSAVerifier get44Instance() {
+    public static MLDSAVerifierJCA get44Instance() {
         return INSTANCE;
     }
 

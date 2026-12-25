@@ -16,7 +16,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
  * A signer implementation for the ML-DSA algorithm using the Java Cryptography
  * Architecture (JCA).
  */
-public final class JcaMLDSASigner {
+public final class MLDSASignerJCA {
 
     private static final String ALGORITHM = "ML-DSA-44";
 
@@ -30,7 +30,7 @@ public final class JcaMLDSASigner {
      * @param privateKey the private key used for signing
      * @param random     the secure random number generator, may be null
      */
-    public JcaMLDSASigner(
+    public MLDSASignerJCA(
             final PrivateKey privateKey,
             final SecureRandom random) {
         this.privateKey = privateKey;
@@ -44,7 +44,7 @@ public final class JcaMLDSASigner {
      * @return a new instance of JcaMLDSASigner
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaMLDSASigner new44Instance(final byte[] privateKey)
+    public static MLDSASignerJCA new44Instance(final byte[] privateKey)
             throws InvalidKeySpecException {
         return new44Instance(privateKey, null);
     }
@@ -58,11 +58,11 @@ public final class JcaMLDSASigner {
      * @return a new instance of JcaMLDSASigner
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaMLDSASigner new44Instance(
+    public static MLDSASignerJCA new44Instance(
             final byte[] privateKey,
             final SecureRandom random) throws InvalidKeySpecException {
 
-        return new JcaMLDSASigner(
+        return new MLDSASignerJCA(
                 toPrivateKey(privateKey),
                 random);
     }
@@ -107,7 +107,7 @@ public final class JcaMLDSASigner {
      * @param random the secure random number generator
      * @return this signer instance for method chaining
      */
-    public JcaMLDSASigner random(final SecureRandom random) {
+    public MLDSASignerJCA random(final SecureRandom random) {
         this.random = random;
         return this;
     }

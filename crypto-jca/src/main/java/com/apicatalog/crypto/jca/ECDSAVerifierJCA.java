@@ -12,7 +12,7 @@ import java.security.spec.InvalidKeySpecException;
  * A verifier implementation for ECDSA signatures using the Java Cryptography
  * Architecture (JCA).
  */
-public final class JcaECDSAVerifier {
+public final class ECDSAVerifierJCA {
 
     /**
      * Functional interface for converting a raw public key into a PublicKey
@@ -33,18 +33,18 @@ public final class JcaECDSAVerifier {
 
     private static final String ALGORITHM = "EC";
 
-    private static final JcaECDSAVerifier P256_INSTANCE = new JcaECDSAVerifier(
+    private static final ECDSAVerifierJCA P256_INSTANCE = new ECDSAVerifierJCA(
             "SHA256withECDSA",
-            JcaECDSAKeyFactory::toP256PublicKey);
+            ECDSAKeyFactoryJCA::toP256PublicKey);
 
-    private static final JcaECDSAVerifier P384_INSTANCE = new JcaECDSAVerifier(
+    private static final ECDSAVerifierJCA P384_INSTANCE = new ECDSAVerifierJCA(
             "SHA384withECDSA",
-            JcaECDSAKeyFactory::toP384PublicKey);
+            ECDSAKeyFactoryJCA::toP384PublicKey);
 
     private final String algorithm;
     private final PublicKeyFactory keyFactory;
 
-    private JcaECDSAVerifier(String algorithm, PublicKeyFactory keyFactory) {
+    private ECDSAVerifierJCA(String algorithm, PublicKeyFactory keyFactory) {
         this.algorithm = algorithm;
         this.keyFactory = keyFactory;
     }
@@ -54,7 +54,7 @@ public final class JcaECDSAVerifier {
      *
      * @return the P-256 verifier instance
      */
-    public static JcaECDSAVerifier getP256Instance() {
+    public static ECDSAVerifierJCA getP256Instance() {
         return P256_INSTANCE;
     }
 
@@ -63,7 +63,7 @@ public final class JcaECDSAVerifier {
      *
      * @return the P-384 verifier instance
      */
-    public static JcaECDSAVerifier getP384Instance() {
+    public static ECDSAVerifierJCA getP384Instance() {
         return P384_INSTANCE;
     }
 

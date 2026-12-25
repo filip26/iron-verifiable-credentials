@@ -22,10 +22,10 @@ import org.bouncycastle.util.BigIntegers;
  * P-256 (secp256r1) and P-384 (secp384r1) curves with optional random or
  * deterministic signing.
  */
-public final class BCECDSASigner {
+public final class ECDSASignerBC {
 
     private final ECPrivateKeyParameters privateKeyParams;
-    private final Supplier<ExtendedDigest> digestorFactory;
+    private final Supplier<ExtendedDigest> digestFactory;
 
     private SecureRandom random;
 
@@ -37,12 +37,12 @@ public final class BCECDSASigner {
      * @param random           the source of randomness, or null for deterministic
      *                         signing
      */
-    public BCECDSASigner(
+    public ECDSASignerBC(
             ECPrivateKeyParameters privateKeyParams,
             Supplier<ExtendedDigest> digestorFactory,
             SecureRandom random) {
         this.privateKeyParams = privateKeyParams;
-        this.digestorFactory = digestorFactory;
+        this.digestFactory = digestorFactory;
         this.random = random;
     }
 
@@ -54,7 +54,7 @@ public final class BCECDSASigner {
      * @return a BCECDSASigner instance for P-256
      * @throws InvalidKeySpecException if the provided private key is invalid
      */
-    public static BCECDSASigner newP256Instance(byte[] privateKey) throws InvalidKeySpecException {
+    public static ECDSASignerBC newP256Instance(byte[] privateKey) throws InvalidKeySpecException {
         return newP256Instance(privateKey, null);
     }
 
@@ -67,9 +67,9 @@ public final class BCECDSASigner {
      * @return a BCECDSASigner instance for P-256
      * @throws InvalidKeySpecException if the provided private key is invalid
      */
-    public static BCECDSASigner newP256Instance(byte[] privateKey, SecureRandom random) throws InvalidKeySpecException {
-        return new BCECDSASigner(
-                BCECDSASigner.getPrivateKeyFromBytes("secp256r1", privateKey),
+    public static ECDSASignerBC newP256Instance(byte[] privateKey, SecureRandom random) throws InvalidKeySpecException {
+        return new ECDSASignerBC(
+                ECDSAKeyFactoryBC.toPrivateKeyParams("secp256r1", privateKey),
                 SHA256Digest::new,
                 random);
     }
@@ -82,7 +82,7 @@ public final class BCECDSASigner {
      * @return a BCECDSASigner instance for P-384
      * @throws InvalidKeySpecException if the provided private key is invalid
      */
-    public static BCECDSASigner newP384Instance(byte[] privateKey) throws InvalidKeySpecException {
+    public static ECDSASignerBC newP384Instance(byte[] privateKey) throws InvalidKeySpecException {
         return newP384Instance(privateKey, null);
     }
 
@@ -95,9 +95,9 @@ public final class BCECDSASigner {
      * @return a BCECDSASigner instance for P-384
      * @throws InvalidKeySpecException if the provided private key is invalid
      */
-    public static BCECDSASigner newP384Instance(byte[] privateKey, SecureRandom random) throws InvalidKeySpecException {
-        return new BCECDSASigner(
-                BCECDSASigner.getPrivateKeyFromBytes("secp384r1", privateKey),
+    public static ECDSASignerBC newP384Instance(byte[] privateKey, SecureRandom random) throws InvalidKeySpecException {
+        return new ECDSASignerBC(
+                ECDSAKeyFactoryBC.toPrivateKeyParams("secp384r1", privateKey),
                 SHA384Digest::new,
                 random);
     }
@@ -110,7 +110,7 @@ public final class BCECDSASigner {
      */
     public byte[] sign(final byte[] data) {
 
-        final ExtendedDigest digest = digestorFactory.get();
+        final ExtendedDigest digest = digestFactory.get();
 
         var hash = new byte[digest.getDigestSize()];
         digest.update(data, 0, data.length);
@@ -135,7 +135,7 @@ public final class BCECDSASigner {
      * @param random the source of randomness, or {@code null}
      * @return this signer instance
      */
-    public BCECDSASigner random(SecureRandom random) {
+    public ECDSASignerBC random(SecureRandom random) {
         this.random = random;
         return this;
     }
@@ -150,18 +150,5 @@ public final class BCECDSASigner {
         System.arraycopy(s, 0, bytes, r.length, s.length);
 
         return bytes;
-    }
-
-    private static ECPrivateKeyParameters getPrivateKeyFromBytes(final String curve, final byte[] privKey)
-            throws InvalidKeySpecException {
-
-        var spec = ECNamedCurveTable.getParameterSpec(curve);
-        var ecParams = new ECDomainParameters(
-                spec.getCurve(),
-                spec.getG(),
-                spec.getN(),
-                spec.getH());
-
-        return new ECPrivateKeyParameters(new BigInteger(1, privKey), ecParams);
     }
 }

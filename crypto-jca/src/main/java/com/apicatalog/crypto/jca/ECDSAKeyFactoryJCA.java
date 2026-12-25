@@ -15,7 +15,7 @@ import java.security.spec.EllipticCurve;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.InvalidParameterSpecException;
 
-public final class JcaECDSAKeyFactory {
+public final class ECDSAKeyFactoryJCA {
 
     private static final String P256_CURVE_NAME = "secp256r1";
     private static final String P384_CURVE_NAME = "secp384r1";
@@ -23,17 +23,17 @@ public final class JcaECDSAKeyFactory {
     private final KeyFactory keyFactory;
     private final String curve;
 
-    public JcaECDSAKeyFactory(KeyFactory keyFactory, String curve) {
-        this.keyFactory = keyFactory;
+    public ECDSAKeyFactoryJCA(String curve, KeyFactory keyFactory) {
         this.curve = curve;
+        this.keyFactory = keyFactory;
     }
 
-    public static JcaECDSAKeyFactory newP256Instance() throws NoSuchAlgorithmException {
-        return new JcaECDSAKeyFactory(KeyFactory.getInstance("EC"), P256_CURVE_NAME);
+    public static ECDSAKeyFactoryJCA newP256Instance() throws NoSuchAlgorithmException {
+        return new ECDSAKeyFactoryJCA(P256_CURVE_NAME, KeyFactory.getInstance("EC"));
     }
 
-    public static JcaECDSAKeyFactory newP284Instance() throws NoSuchAlgorithmException {
-        return new JcaECDSAKeyFactory(KeyFactory.getInstance("EC"), P384_CURVE_NAME);
+    public static ECDSAKeyFactoryJCA newP284Instance() throws NoSuchAlgorithmException {
+        return new ECDSAKeyFactoryJCA(P384_CURVE_NAME, KeyFactory.getInstance("EC"));
     }
 
     public PublicKey toPublicKey(byte[] compressed) throws InvalidKeySpecException {

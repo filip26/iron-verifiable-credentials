@@ -16,13 +16,13 @@ import java.security.spec.NamedParameterSpec;
  * A verifier implementation for Ed25519 signatures using the Java Cryptography
  * Architecture (JCA).
  */
-public final class JcaEd25519Verifier {
+public final class Ed25519VerifierJCA {
 
     private static final String ALGORITHM = "Ed25519";
 
-    private static final JcaEd25519Verifier INSTANCE = new JcaEd25519Verifier();
+    private static final Ed25519VerifierJCA INSTANCE = new Ed25519VerifierJCA();
 
-    private JcaEd25519Verifier() {
+    private Ed25519VerifierJCA() {
         // protected, reserved
     }
 
@@ -31,7 +31,7 @@ public final class JcaEd25519Verifier {
      *
      * @return the Ed25519 verifier instance
      */
-    public static JcaEd25519Verifier getInstance() {
+    public static Ed25519VerifierJCA getInstance() {
         return INSTANCE;
     }
 

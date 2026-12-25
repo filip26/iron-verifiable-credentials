@@ -11,7 +11,7 @@ import java.security.spec.InvalidKeySpecException;
  * A signer implementation for ECDSA algorithms using the Java Cryptography
  * Architecture (JCA).
  */
-public final class JcaECDSASigner {
+public final class ECDSASignerJCA {
 
     private final String algorithm;
     private final PrivateKey privateKey;
@@ -22,7 +22,7 @@ public final class JcaECDSASigner {
      * @param algorithm  the signature algorithm to use (e.g., SHA256withECDSA)
      * @param privateKey the private key used for signing
      */
-    public JcaECDSASigner(String algorithm, PrivateKey privateKey) {
+    public ECDSASignerJCA(String algorithm, PrivateKey privateKey) {
         this.algorithm = algorithm;
         this.privateKey = privateKey;
     }
@@ -34,8 +34,8 @@ public final class JcaECDSASigner {
      * @return a new instance of JcaECDSASigner
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaECDSASigner newP256Instance(byte[] privateKey) throws InvalidKeySpecException {
-        return newP256Instance(JcaECDSAKeyFactory.toP256PrivateKey(privateKey));
+    public static ECDSASignerJCA newP256Instance(byte[] privateKey) throws InvalidKeySpecException {
+        return newP256Instance(ECDSAKeyFactoryJCA.toP256PrivateKey(privateKey));
     }
 
     /**
@@ -45,8 +45,8 @@ public final class JcaECDSASigner {
      * @return a new instance of JcaECDSASigner
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaECDSASigner newP256Instance(PrivateKey privateKey) throws InvalidKeySpecException {
-        return new JcaECDSASigner("SHA256withECDSA", privateKey);
+    public static ECDSASignerJCA newP256Instance(PrivateKey privateKey) throws InvalidKeySpecException {
+        return new ECDSASignerJCA("SHA256withECDSA", privateKey);
     }
 
     /**
@@ -56,8 +56,8 @@ public final class JcaECDSASigner {
      * @return a new instance of JcaECDSASigner
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaECDSASigner newP384Instance(byte[] privateKey) throws InvalidKeySpecException {
-        return newP384Instance(JcaECDSAKeyFactory.toP384PrivateKey(privateKey));
+    public static ECDSASignerJCA newP384Instance(byte[] privateKey) throws InvalidKeySpecException {
+        return newP384Instance(ECDSAKeyFactoryJCA.toP384PrivateKey(privateKey));
     }
 
     /**
@@ -67,8 +67,8 @@ public final class JcaECDSASigner {
      * @return a new instance of JcaECDSASigner
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaECDSASigner newP384Instance(PrivateKey privateKey) throws InvalidKeySpecException {
-        return new JcaECDSASigner("SHA384withECDSA", privateKey);
+    public static ECDSASignerJCA newP384Instance(PrivateKey privateKey) throws InvalidKeySpecException {
+        return new ECDSASignerJCA("SHA384withECDSA", privateKey);
     }
 
     /**
@@ -79,15 +79,18 @@ public final class JcaECDSASigner {
      * @throws SignatureException if an error occurs during the signing process
      */
     public byte[] sign(byte[] data) throws SignatureException {
-
         try {
             var signer = Signature.getInstance(algorithm);
             signer.initSign(privateKey);
             signer.update(data);
 
             return decodeECSignature(signer.sign());
-        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
+
+        } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
+
+        } catch (InvalidKeyException e) {
+            throw new IllegalArgumentException(e);
         }
     }
 
@@ -100,47 +103,43 @@ public final class JcaECDSASigner {
     }
 
     private static byte[] derToRawSignature(byte[] derSignature) {
-        try {
-            int offset = 1;
+        int offset = 1;
 
-            int totalLenByte = derSignature[offset++] & 0xFF;
-            if ((totalLenByte & 0x80) != 0) {
-                int numLengthBytes = totalLenByte & 0x7F;
-                offset += numLengthBytes;
-            }
+        int totalLenByte = derSignature[offset++] & 0xFF;
+        if ((totalLenByte & 0x80) != 0) {
+            int numLengthBytes = totalLenByte & 0x7F;
+            offset += numLengthBytes;
+        }
 
-            if ((derSignature[offset++] & 0xFF) != 0x02) {
-                return derSignature;
-            }
-            int rLen = derSignature[offset++] & 0xFF;
-            int rStart = offset;
-            offset += rLen;
-
-            if ((derSignature[offset++] & 0xFF) != 0x02) {
-                return derSignature;
-            }
-            int sLen = derSignature[offset++] & 0xFF;
-            int sStart = offset;
-
-            byte[] rawOutput = new byte[64];
-
-            // Extract and align R component
-            if (rLen > 32) {
-                System.arraycopy(derSignature, rStart + (rLen - 32), rawOutput, 0, 32);
-            } else {
-                System.arraycopy(derSignature, rStart, rawOutput, 32 - rLen, rLen);
-            }
-
-            // Extract and align S component
-            if (sLen > 32) {
-                System.arraycopy(derSignature, sStart + (sLen - 32), rawOutput, 32, 32);
-            } else {
-                System.arraycopy(derSignature, sStart, rawOutput, 64 - sLen, sLen);
-            }
-
-            return rawOutput;
-        } catch (Exception e) {
+        if ((derSignature[offset++] & 0xFF) != 0x02) {
             return derSignature;
         }
+        int rLen = derSignature[offset++] & 0xFF;
+        int rStart = offset;
+        offset += rLen;
+
+        if ((derSignature[offset++] & 0xFF) != 0x02) {
+            return derSignature;
+        }
+        int sLen = derSignature[offset++] & 0xFF;
+        int sStart = offset;
+
+        byte[] rawOutput = new byte[64];
+
+        // Extract and align R component
+        if (rLen > 32) {
+            System.arraycopy(derSignature, rStart + (rLen - 32), rawOutput, 0, 32);
+        } else {
+            System.arraycopy(derSignature, rStart, rawOutput, 32 - rLen, rLen);
+        }
+
+        // Extract and align S component
+        if (sLen > 32) {
+            System.arraycopy(derSignature, sStart + (sLen - 32), rawOutput, 32, 32);
+        } else {
+            System.arraycopy(derSignature, sStart, rawOutput, 64 - sLen, sLen);
+        }
+
+        return rawOutput;
     }
 }

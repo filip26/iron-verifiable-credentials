@@ -14,7 +14,7 @@ import java.security.spec.NamedParameterSpec;
  * A signer implementation for Ed25519 signatures using the Java Cryptography
  * Architecture (JCA).
  */
-public final class JcaEd25519Signer {
+public final class Ed25519SignerJCA {
 
     private final PrivateKey privateKey;
 
@@ -23,7 +23,7 @@ public final class JcaEd25519Signer {
      *
      * @param privateKey the private key used for signing
      */
-    public JcaEd25519Signer(PrivateKey privateKey) {
+    public Ed25519SignerJCA(PrivateKey privateKey) {
         this.privateKey = privateKey;
     }
 
@@ -34,8 +34,8 @@ public final class JcaEd25519Signer {
      * @return a new instance of JcaEd25519Signer
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaEd25519Signer newInstance(byte[] privateKey) throws InvalidKeySpecException {
-        return new JcaEd25519Signer(toPrivateKey(privateKey));
+    public static Ed25519SignerJCA newInstance(byte[] privateKey) throws InvalidKeySpecException {
+        return new Ed25519SignerJCA(toPrivateKey(privateKey));
     }
 
     /**

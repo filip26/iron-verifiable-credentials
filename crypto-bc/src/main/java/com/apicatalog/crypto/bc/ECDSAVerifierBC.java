@@ -5,40 +5,34 @@ import java.math.BigInteger;
 import java.security.InvalidKeyException;
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
-import java.security.PublicKey;
 import java.security.Signature;
 import java.security.SignatureException;
-import java.security.interfaces.ECPublicKey;
-import java.security.spec.ECPublicKeySpec;
 import java.security.spec.InvalidKeySpecException;
 import java.util.Arrays;
 
 import org.bouncycastle.asn1.ASN1Encodable;
 import org.bouncycastle.asn1.ASN1Integer;
 import org.bouncycastle.asn1.DERSequence;
-import org.bouncycastle.jce.ECNamedCurveTable;
-import org.bouncycastle.jce.ECPointUtil;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.bouncycastle.jce.spec.ECNamedCurveSpec;
 
 /**
  * A verifier for ECDSA signatures utilizing the BouncyCastle provider. Supports
  * P-256 (secp256r1) and P-384 (secp384r1) curves.
  */
-public final class BCECDSAVerifier {
+public final class ECDSAVerifierBC {
 
-    private static BCECDSAVerifier P256_VERIFIER = new BCECDSAVerifier(
+    private static ECDSAVerifierBC P256_VERIFIER = new ECDSAVerifierBC(
             "SHA256withECDSA",
             "secp256r1");
 
-    private static BCECDSAVerifier P384_VERIFIER = new BCECDSAVerifier(
+    private static ECDSAVerifierBC P384_VERIFIER = new ECDSAVerifierBC(
             "SHA384withECDSA",
             "secp384r1");
 
     private final String algorithm;
     private final String curve;
 
-    private BCECDSAVerifier(String algorithm, String curve) {
+    private ECDSAVerifierBC(String algorithm, String curve) {
         this.algorithm = algorithm;
         this.curve = curve;
     }
@@ -49,7 +43,7 @@ public final class BCECDSAVerifier {
      *
      * @return a BCECDSAVerifier instance for P-256
      */
-    public static BCECDSAVerifier getP256Instance() {
+    public static ECDSAVerifierBC getP256Instance() {
         return P256_VERIFIER;
     }
 
@@ -59,7 +53,7 @@ public final class BCECDSAVerifier {
      *
      * @return a BCECDSAVerifier instance for P-384
      */
-    public static BCECDSAVerifier getP384Instance() {
+    public static ECDSAVerifierBC getP384Instance() {
         return P384_VERIFIER;
     }
 
@@ -78,9 +72,9 @@ public final class BCECDSAVerifier {
             throws SignatureException, InvalidKeyException {
 
         try {
-            var verifier = Signature.getInstance(algorithm);
+            var verifier = Signature.getInstance(algorithm, new BouncyCastleProvider());
 
-            verifier.initVerify(getPublicKeyFromBytes(publicKey));
+            verifier.initVerify(ECDSAKeyFactoryBC.toPublicKey(curve, KeyFactory.getInstance("EC", new BouncyCastleProvider()), publicKey));
 
             verifier.update(data);
 
@@ -95,19 +89,6 @@ public final class BCECDSAVerifier {
         } catch (IOException e) {
             throw new SignatureException(e);
         }
-    }
-
-    private PublicKey getPublicKeyFromBytes(final byte[] pubKey)
-            throws NoSuchAlgorithmException, InvalidKeySpecException {
-
-        var keyFactory = KeyFactory.getInstance("EC", new BouncyCastleProvider());
-
-        var spec = ECNamedCurveTable.getParameterSpec(curve);
-        var params = new ECNamedCurveSpec(curve, spec.getCurve(), spec.getG(), spec.getN(), spec.getH());
-        var point = ECPointUtil.decodePoint(params.getCurve(), pubKey);
-        var pubKeySpec = new ECPublicKeySpec(point, params);
-
-        return (ECPublicKey) keyFactory.generatePublic(pubKeySpec);
     }
 
     private static byte[] toDerSignature(final byte[] signature) throws IOException {
