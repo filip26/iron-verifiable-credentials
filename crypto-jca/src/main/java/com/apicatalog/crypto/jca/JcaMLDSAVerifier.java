@@ -48,7 +48,7 @@ public final class JcaMLDSAVerifier {
         try {
             var keyFactory = KeyFactory.getInstance(ALGORITHM);
 
-            var publicKey = toMlDsaPublicKey(keyFactory, rawPublicKey);
+            var publicKey = toPublicKey(keyFactory, rawPublicKey);
 
             var verifier = Signature.getInstance(ALGORITHM);
             verifier.initVerify(publicKey);
@@ -62,6 +62,39 @@ public final class JcaMLDSAVerifier {
     }
 
     /**
+     * Verifies a signature for the given data using the provided public key.
+     *
+     * @param publicKey the public key
+     * @param data      the original data that was signed
+     * @param signature the signature to verify
+     * @return true if the signature is valid, false otherwise
+     * @throws InvalidKeyException if the provided key is invalid
+     * @throws SignatureException  if an error occurs during signature verification
+     */
+    public boolean verify(PublicKey publicKey, byte[] data, byte[] signature)
+            throws InvalidKeyException, SignatureException {
+
+        try {
+            var verifier = Signature.getInstance(ALGORITHM);
+            verifier.initVerify(publicKey);
+            verifier.update(data);
+
+            return verifier.verify(signature);
+
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static PublicKey toPublicKey(byte[] rawPublicKey) throws InvalidKeyException {
+        try {
+            return toPublicKey(KeyFactory.getInstance(ALGORITHM), rawPublicKey);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
      * Converts a raw ML-DSA public key into a JCA PublicKey instance.
      *
      * @param keyFactory   the KeyFactory to generate the public key
@@ -69,7 +102,7 @@ public final class JcaMLDSAVerifier {
      * @return the generated PublicKey instance
      * @throws InvalidKeyException if the provided raw key is invalid or unsupported
      */
-    private static PublicKey toMlDsaPublicKey(KeyFactory keyFactory, byte[] rawPublicKey) throws InvalidKeyException {
+    public static PublicKey toPublicKey(KeyFactory keyFactory, byte[] rawPublicKey) throws InvalidKeyException {
         byte[] x509Header;
 
         switch (rawPublicKey.length) {

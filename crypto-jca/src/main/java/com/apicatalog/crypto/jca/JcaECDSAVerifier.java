@@ -22,14 +22,6 @@ import java.security.spec.InvalidParameterSpecException;
  */
 public final class JcaECDSAVerifier {
 
-    private static final JcaECDSAVerifier P256_INSTANCE = new JcaECDSAVerifier(
-            "SHA256withECDSA",
-            JcaECDSAVerifier::toP256PublicKey);
-
-    private static final JcaECDSAVerifier P384_INSTANCE = new JcaECDSAVerifier(
-            "SHA384withECDSA",
-            JcaECDSAVerifier::toP384PublicKey);
-
     /**
      * Functional interface for converting a raw public key into a PublicKey
      * instance.
@@ -46,6 +38,17 @@ public final class JcaECDSAVerifier {
          */
         PublicKey toPublicKey(KeyFactory keyFactory, byte[] rawPublicKey) throws InvalidKeyException;
     }
+
+    private static String P256_CURVE_NAME = "secp256r1";
+    private static String P384_CURVE_NAME = "secp384r1";
+
+    private static final JcaECDSAVerifier P256_INSTANCE = new JcaECDSAVerifier(
+            "SHA256withECDSA",
+            JcaECDSAVerifier::toP256PublicKey);
+
+    private static final JcaECDSAVerifier P384_INSTANCE = new JcaECDSAVerifier(
+            "SHA384withECDSA",
+            JcaECDSAVerifier::toP384PublicKey);
 
     private final String algorithm;
     private final PublicKeyAdapter keyAdapter;
@@ -88,8 +91,30 @@ public final class JcaECDSAVerifier {
             throws InvalidKeyException, SignatureException {
 
         try {
+            var verifier = Signature.getInstance(algorithm);
+            verifier.initVerify(keyAdapter.toPublicKey(KeyFactory.getInstance("EC"), rawPublicKey));
+            verifier.update(data);
 
-            var publicKey = keyAdapter.toPublicKey(KeyFactory.getInstance("EC"), rawPublicKey);
+            return verifier.verify(decodeECSignature(signature));
+
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Verifies an ECDSA signature for the given data using the provided public key.
+     *
+     * @param publicKey the public key
+     * @param data      the original data that was signed
+     * @param signature the signature to verify
+     * @return true if the signature is valid, false otherwise
+     * @throws InvalidKeyException if the provided key is invalid
+     * @throws SignatureException  if an error occurs during signature verification
+     */
+    public boolean verify(PublicKey publicKey, byte[] data, byte[] signature)
+            throws InvalidKeyException, SignatureException {
+        try {
 
             var verifier = Signature.getInstance(algorithm);
             verifier.initVerify(publicKey);
@@ -100,6 +125,30 @@ public final class JcaECDSAVerifier {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    public static PublicKey toP256PublicKey(byte[] compressed) throws InvalidKeyException {
+        try {
+            return toECPublicKey(P256_CURVE_NAME, KeyFactory.getInstance("EC"), compressed);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static PublicKey toP384PublicKey(byte[] compressed) throws InvalidKeyException {
+        try {
+            return toECPublicKey(P384_CURVE_NAME, KeyFactory.getInstance("EC"), compressed);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static PublicKey toP256PublicKey(KeyFactory keyFactory, byte[] compressed) throws InvalidKeyException {
+        return toECPublicKey(P256_CURVE_NAME, keyFactory, compressed);
+    }
+
+    public static PublicKey toP384PublicKey(KeyFactory keyFactory, byte[] compressed) throws InvalidKeyException {
+        return toECPublicKey(P384_CURVE_NAME, keyFactory, compressed);
     }
 
     private static byte[] decodeECSignature(byte[] signature) {
@@ -253,14 +302,6 @@ public final class JcaECDSAVerifier {
             }
         }
         return offset;
-    }
-
-    private static PublicKey toP256PublicKey(KeyFactory keyFactory, byte[] compressed) throws InvalidKeyException {
-        return toECPublicKey("secp256r1", keyFactory, compressed);
-    }
-
-    private static PublicKey toP384PublicKey(KeyFactory keyFactory, byte[] compressed) throws InvalidKeyException {
-        return toECPublicKey("secp384r1", keyFactory, compressed);
     }
 
     private static PublicKey toECPublicKey(String curveName, KeyFactory keyFactory, byte[] compressed)
