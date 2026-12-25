@@ -47,7 +47,7 @@ class TestBc {
             "P-256", ECDSAVerifierBC.newP256Instance(BC)::verify,
             "P-384", ECDSAVerifierBC.newP384Instance(BC)::verify,
             "Ed25519", Ed25519VerifierBC.newInstance(BC)::verify,
-            "ML-DSA-44", BCMLDSAVerifier.get44Instance()::verify);
+            "ML-DSA-44", MLDSAVerifierBC.get44Instance()::verify);
 
     @ParameterizedTest
     @MethodSource("vectors")

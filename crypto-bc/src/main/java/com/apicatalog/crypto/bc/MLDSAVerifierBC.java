@@ -1,21 +1,22 @@
 package com.apicatalog.crypto.bc;
 
 import java.security.InvalidKeyException;
+import java.security.PublicKey;
 import java.security.SignatureException;
 
-import org.bouncycastle.crypto.params.MLDSAParameters;
 import org.bouncycastle.crypto.params.MLDSAPublicKeyParameters;
 import org.bouncycastle.crypto.signers.MLDSASigner;
+import org.bouncycastle.jcajce.interfaces.MLDSAPublicKey;
 
 /**
  * A verifier for ML-DSA (Module-Lattice-Based Digital Signature Algorithm)
  * signatures utilizing the BouncyCastle provider.
  */
-public final class BCMLDSAVerifier {
+public final class MLDSAVerifierBC {
 
-    private static final BCMLDSAVerifier INSTANCE = new BCMLDSAVerifier();
+    private static final MLDSAVerifierBC INSTANCE = new MLDSAVerifierBC();
 
-    private BCMLDSAVerifier() {
+    private MLDSAVerifierBC() {
         // protected, reserved
     }
 
@@ -24,7 +25,7 @@ public final class BCMLDSAVerifier {
      *
      * @return the BCMLDSAVerifier instance
      */
-    public static BCMLDSAVerifier get44Instance() {
+    public static MLDSAVerifierBC get44Instance() {
         return INSTANCE;
     }
 
@@ -39,19 +40,35 @@ public final class BCMLDSAVerifier {
      *                             occurs
      * @throws InvalidKeyException if the provided public key is invalid
      */
-    public boolean verify(final byte[] publicKey, final byte[] data, final byte[] signature)
+    public boolean verify(byte[] publicKey, byte[] data, byte[] signature)
+            throws SignatureException, InvalidKeyException {
+        return verify(MLDSAKeyFactoryBC.toPublicKeyParams(publicKey), data, signature);
+    }
+
+    public boolean verify(PublicKey publicKey, byte[] data, byte[] signature)
+            throws SignatureException, InvalidKeyException {
+
+        if (publicKey instanceof MLDSAPublicKey bcPublicKey) {
+            return verify(
+                    MLDSAKeyFactoryBC.toPublicKeyParams(bcPublicKey.getPublicData()),
+                    data,
+                    signature);
+
+        }
+        return verify(
+                MLDSAKeyFactoryBC.toPublicKeyParams(publicKey),
+                data,
+                signature);
+    }
+
+    public boolean verify(MLDSAPublicKeyParameters publicKeyParams, byte[] data, byte[] signature)
             throws SignatureException, InvalidKeyException {
 
         var verifier = new MLDSASigner();
 
-        verifier.init(false, getPublicKeyFromBytes(publicKey));
+        verifier.init(false, publicKeyParams);
         verifier.update(data, 0, data.length);
 
         return verifier.verifySignature(signature);
-
-    }
-
-    private static MLDSAPublicKeyParameters getPublicKeyFromBytes(final byte[] publicKey) {
-        return new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_44, publicKey);
     }
 }

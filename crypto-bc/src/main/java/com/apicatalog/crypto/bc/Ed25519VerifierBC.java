@@ -3,6 +3,7 @@ package com.apicatalog.crypto.bc;
 import java.security.InvalidKeyException;
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
+import java.security.PublicKey;
 import java.security.Signature;
 import java.security.SignatureException;
 import java.security.spec.InvalidKeySpecException;
@@ -39,7 +40,7 @@ public final class Ed25519VerifierBC {
      *                             occurs
      * @throws InvalidKeyException if the provided public key is invalid
      */
-    public boolean verify(final byte[] publicKey, final byte[] data, final byte[] signature)
+    public boolean verify(byte[] publicKey, byte[] data, byte[] signature)
             throws SignatureException, InvalidKeyException {
 
         try {
@@ -58,6 +59,31 @@ public final class Ed25519VerifierBC {
         } catch (InvalidKeySpecException e) {
             throw new InvalidKeyException(e);
 
+        }
+    }
+
+    /**
+     * Verifies an Ed25519 signature against the given data and public key.
+     *
+     * @param publicKey the public key
+     * @param data      the data that was signed
+     * @param signature the raw signature bytes to verify
+     * @return true if the signature is valid, false otherwise
+     * @throws SignatureException  if a signature parsing or verification error
+     *                             occurs
+     * @throws InvalidKeyException if the provided public key is invalid
+     */
+    public boolean verify(PublicKey publicKey, byte[] data, byte[] signature)
+            throws SignatureException, InvalidKeyException {
+
+        try {
+            var verifier = Signature.getInstance("Ed25519", provider);
+            verifier.initVerify(publicKey);
+            verifier.update(data);
+            return verifier.verify(signature);
+
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 }

@@ -42,7 +42,7 @@ public final class Ed25519SignerBC {
             throws NoSuchAlgorithmException, InvalidKeySpecException {
         return new Ed25519SignerBC(
                 provider,
-                Ed25519KeyFactoryBC.getPrivateKey(
+                Ed25519KeyFactoryBC.toPrivateKey(
                         KeyFactory.getInstance("Ed25519", provider),
                         privateKey));
     }

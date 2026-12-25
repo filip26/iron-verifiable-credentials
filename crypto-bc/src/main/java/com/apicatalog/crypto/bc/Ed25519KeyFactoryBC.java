@@ -41,7 +41,7 @@ public class Ed25519KeyFactoryBC {
         return keyFactory.generatePublic(pubSpec);
     }
 
-    public static PrivateKey getPrivateKey(KeyFactory keyFactory, byte[] privateKey) throws InvalidKeySpecException {
+    public static PrivateKey toPrivateKey(KeyFactory keyFactory, byte[] privateKey) throws InvalidKeySpecException {
         NamedParameterSpec paramSpec = new NamedParameterSpec(keyFactory.getAlgorithm());
         EdECPrivateKeySpec spec = new EdECPrivateKeySpec(paramSpec, privateKey);
         return keyFactory.generatePrivate(spec);
