@@ -4,7 +4,6 @@ import java.math.BigInteger;
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
-import java.security.Provider;
 import java.security.PublicKey;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.ECPrivateKeySpec;
@@ -18,28 +17,41 @@ import org.bouncycastle.jce.ECPointUtil;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.jce.spec.ECNamedCurveSpec;
 
-public class ECDSAKeyFactoryBC {
+public final class ECDSAKeyFactoryBC {
 
-    private static final String EC_ALGORITHM = "EC";
     public static final String P256_CURVE_NAME = "secp256r1";
     public static final String P384_CURVE_NAME = "secp384r1";
 
-    private static final Provider BC_PROVIDER = new BouncyCastleProvider();
+    private final KeyFactory keyFactory;
+    private final String curve;
 
-    public static PublicKey toP256PublicKey(byte[] compressed) throws InvalidKeySpecException {
-        try {
-            return toPublicKey(P256_CURVE_NAME, KeyFactory.getInstance("EC", new BouncyCastleProvider()), compressed);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+    public ECDSAKeyFactoryBC(String curve, KeyFactory keyFactory) {
+        this.curve = curve;
+        this.keyFactory = keyFactory;
     }
 
-    public static PublicKey toP284PublicKey(byte[] compressed) throws InvalidKeySpecException {
-        try {
-            return toPublicKey(P384_CURVE_NAME, KeyFactory.getInstance("EC", new BouncyCastleProvider()), compressed);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+    public static ECDSAKeyFactoryBC newP256Instance(BouncyCastleProvider provider) throws NoSuchAlgorithmException {
+        return new ECDSAKeyFactoryBC(P256_CURVE_NAME, KeyFactory.getInstance("EC", provider));
+    }
+
+    public static ECDSAKeyFactoryBC newP284Instance(BouncyCastleProvider provider) throws NoSuchAlgorithmException {
+        return new ECDSAKeyFactoryBC(P384_CURVE_NAME, KeyFactory.getInstance("EC", provider));
+    }
+
+    public PublicKey toPublicKey(byte[] compressed) throws InvalidKeySpecException {
+        return toPublicKey(curve, keyFactory, compressed);
+    }
+
+    public PrivateKey toPrivateKey(byte[] compressed) throws InvalidKeySpecException {
+        return toPrivateKey(curve, keyFactory, compressed);
+    }
+
+    public static PublicKey toP256PublicKey(KeyFactory keyFactory, byte[] compressed) throws InvalidKeySpecException {
+        return toPublicKey(P256_CURVE_NAME, keyFactory, compressed);
+    }
+
+    public static PublicKey toP284PublicKey(KeyFactory keyFactory, byte[] compressed) throws InvalidKeySpecException {
+        return toPublicKey(P384_CURVE_NAME, keyFactory, compressed);
     }
 
     public static PublicKey toPublicKey(String curve, KeyFactory keyFactory, byte[] compressed)

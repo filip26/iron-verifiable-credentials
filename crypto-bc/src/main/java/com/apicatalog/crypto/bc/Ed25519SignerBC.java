@@ -6,44 +6,45 @@ import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.SignatureException;
-import java.security.spec.EdECPrivateKeySpec;
 import java.security.spec.InvalidKeySpecException;
-import java.security.spec.InvalidParameterSpecException;
-import java.security.spec.NamedParameterSpec;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 /**
  * A signer for Ed25519 signatures utilizing the BouncyCastle provider.
  */
-public final class BCEd25519Signer {
+public final class Ed25519SignerBC {
 
+    private final BouncyCastleProvider provider;
     private final PrivateKey privateKey;
 
     /**
      * Constructs a new BCEd25519Signer instance.
      *
+     * @param provider
      * @param privateKey the Ed25519 private key
      */
-    public BCEd25519Signer(PrivateKey privateKey) {
+    public Ed25519SignerBC(BouncyCastleProvider provider, PrivateKey privateKey) {
+        this.provider = provider;
         this.privateKey = privateKey;
     }
 
     /**
      * Creates a new Ed25519 signer instance using the given private key bytes.
-     *
+     * 
+     * @param provider
      * @param privateKey the raw bytes of the private key
      * @return a BCEd25519Signer instance
-     * @throws NoSuchAlgorithmException      if the Ed25519 algorithm is not
-     *                                       available
-     * @throws InvalidKeySpecException       if the private key specification is
-     *                                       invalid
-     * @throws InvalidParameterSpecException if the parameter specification is
-     *                                       invalid
+     * @throws NoSuchAlgorithmException if the Ed25519 algorithm is not available
+     * @throws InvalidKeySpecException  if the private key specification is invalid
      */
-    public static BCEd25519Signer newInstance(byte[] privateKey)
-            throws NoSuchAlgorithmException, InvalidKeySpecException, InvalidParameterSpecException {
-        return new BCEd25519Signer(getPrivateKey(privateKey));
+    public static Ed25519SignerBC newInstance(BouncyCastleProvider provider, byte[] privateKey)
+            throws NoSuchAlgorithmException, InvalidKeySpecException {
+        return new Ed25519SignerBC(
+                provider,
+                Ed25519KeyFactoryBC.getPrivateKey(
+                        KeyFactory.getInstance("Ed25519", provider),
+                        privateKey));
     }
 
     /**
@@ -55,7 +56,7 @@ public final class BCEd25519Signer {
      */
     public byte[] sign(byte[] data) throws SignatureException {
         try {
-            var signer = Signature.getInstance("Ed25519");
+            var signer = Signature.getInstance("Ed25519", provider);
             signer.initSign(privateKey);
             signer.update(data);
             return signer.sign();
@@ -63,13 +64,5 @@ public final class BCEd25519Signer {
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    private static PrivateKey getPrivateKey(byte[] privateKey)
-            throws NoSuchAlgorithmException, InvalidKeySpecException, InvalidParameterSpecException {
-        var keyFactory = KeyFactory.getInstance("Ed25519", new BouncyCastleProvider());
-        NamedParameterSpec paramSpec = new NamedParameterSpec(keyFactory.getAlgorithm());
-        EdECPrivateKeySpec spec = new EdECPrivateKeySpec(paramSpec, privateKey);
-        return keyFactory.generatePrivate(spec);
     }
 }

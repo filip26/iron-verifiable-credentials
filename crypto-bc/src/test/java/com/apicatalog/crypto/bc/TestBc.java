@@ -29,7 +29,7 @@ import com.apicatalog.multicodec.codec.KeyCodec;
 class TestBc {
 
     static final BouncyCastleProvider BC = new BouncyCastleProvider();
-    
+
     static final MultibaseDecoder MULTIBASE = MultibaseDecoder.getInstance();
 
     static final MulticodecDecoder MULTICODEC = MulticodecDecoder.newInstance(
@@ -46,7 +46,7 @@ class TestBc {
     static final Map<String, AsymmetricVerifier> VERIFIERS = Map.of(
             "P-256", ECDSAVerifierBC.newP256Instance(BC)::verify,
             "P-384", ECDSAVerifierBC.newP384Instance(BC)::verify,
-            "Ed25519", BCEd25519Verifier.getInstance()::verify,
+            "Ed25519", Ed25519VerifierBC.newInstance(BC)::verify,
             "ML-DSA-44", BCMLDSAVerifier.get44Instance()::verify);
 
     @ParameterizedTest
@@ -121,7 +121,7 @@ class TestBc {
         return switch (algo) {
         case "P-256" -> ECDSASignerBC.newP256Instance(privateKey)::sign;
         case "P-384" -> ECDSASignerBC.newP384Instance(privateKey)::sign;
-        case "Ed25519" -> BCEd25519Signer.newInstance(privateKey)::sign;
+        case "Ed25519" -> Ed25519SignerBC.newInstance(BC, privateKey)::sign;
         default -> throw new IllegalArgumentException("Unsupported algorithm " + algo);
         };
     }
