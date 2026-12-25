@@ -1,20 +1,12 @@
 package com.apicatalog.crypto.jca;
 
-import java.math.BigInteger;
-import java.security.AlgorithmParameters;
 import java.security.InvalidKeyException;
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
 import java.security.Signature;
 import java.security.SignatureException;
-import java.security.spec.ECGenParameterSpec;
-import java.security.spec.ECParameterSpec;
-import java.security.spec.ECPoint;
-import java.security.spec.ECPublicKeySpec;
-import java.security.spec.EllipticCurve;
 import java.security.spec.InvalidKeySpecException;
-import java.security.spec.InvalidParameterSpecException;
 
 /**
  * A verifier implementation for ECDSA signatures using the Java Cryptography
@@ -27,7 +19,7 @@ public final class JcaECDSAVerifier {
      * instance.
      */
     @FunctionalInterface
-    public interface PublicKeyAdapter {
+    public interface PublicKeyFactory {
         /**
          * Converts the raw byte array of a public key into a JCA PublicKey.
          *
@@ -36,26 +28,25 @@ public final class JcaECDSAVerifier {
          * @return the generated PublicKey
          * @throws InvalidKeyException if the raw key is invalid
          */
-        PublicKey toPublicKey(KeyFactory keyFactory, byte[] rawPublicKey) throws InvalidKeyException;
+        PublicKey toPublicKey(KeyFactory keyFactory, byte[] rawPublicKey) throws InvalidKeySpecException;
     }
 
-    private static String P256_CURVE_NAME = "secp256r1";
-    private static String P384_CURVE_NAME = "secp384r1";
+    private static final String ALGORITHM = "EC";
 
     private static final JcaECDSAVerifier P256_INSTANCE = new JcaECDSAVerifier(
             "SHA256withECDSA",
-            JcaECDSAVerifier::toP256PublicKey);
+            JcaECDSAKeyFactory::toP256PublicKey);
 
     private static final JcaECDSAVerifier P384_INSTANCE = new JcaECDSAVerifier(
             "SHA384withECDSA",
-            JcaECDSAVerifier::toP384PublicKey);
+            JcaECDSAKeyFactory::toP384PublicKey);
 
     private final String algorithm;
-    private final PublicKeyAdapter keyAdapter;
+    private final PublicKeyFactory keyFactory;
 
-    private JcaECDSAVerifier(String algorithm, PublicKeyAdapter keyAdapter) {
+    private JcaECDSAVerifier(String algorithm, PublicKeyFactory keyFactory) {
         this.algorithm = algorithm;
-        this.keyAdapter = keyAdapter;
+        this.keyFactory = keyFactory;
     }
 
     /**
@@ -92,13 +83,15 @@ public final class JcaECDSAVerifier {
 
         try {
             var verifier = Signature.getInstance(algorithm);
-            verifier.initVerify(keyAdapter.toPublicKey(KeyFactory.getInstance("EC"), rawPublicKey));
+            verifier.initVerify(keyFactory.toPublicKey(KeyFactory.getInstance(ALGORITHM), rawPublicKey));
             verifier.update(data);
 
             return verifier.verify(decodeECSignature(signature));
 
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
+        } catch (InvalidKeySpecException e) {
+            throw new IllegalArgumentException(e);
         }
     }
 
@@ -114,41 +107,16 @@ public final class JcaECDSAVerifier {
      */
     public boolean verify(PublicKey publicKey, byte[] data, byte[] signature)
             throws InvalidKeyException, SignatureException {
-        try {
 
+        try {
             var verifier = Signature.getInstance(algorithm);
             verifier.initVerify(publicKey);
             verifier.update(data);
-
             return verifier.verify(decodeECSignature(signature));
 
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    public static PublicKey toP256PublicKey(byte[] compressed) throws InvalidKeyException {
-        try {
-            return toECPublicKey(P256_CURVE_NAME, KeyFactory.getInstance("EC"), compressed);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    public static PublicKey toP384PublicKey(byte[] compressed) throws InvalidKeyException {
-        try {
-            return toECPublicKey(P384_CURVE_NAME, KeyFactory.getInstance("EC"), compressed);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    public static PublicKey toP256PublicKey(KeyFactory keyFactory, byte[] compressed) throws InvalidKeyException {
-        return toECPublicKey(P256_CURVE_NAME, keyFactory, compressed);
-    }
-
-    public static PublicKey toP384PublicKey(KeyFactory keyFactory, byte[] compressed) throws InvalidKeyException {
-        return toECPublicKey(P384_CURVE_NAME, keyFactory, compressed);
     }
 
     private static byte[] decodeECSignature(byte[] signature) {
@@ -302,45 +270,5 @@ public final class JcaECDSAVerifier {
             }
         }
         return offset;
-    }
-
-    private static PublicKey toECPublicKey(String curveName, KeyFactory keyFactory, byte[] compressed)
-            throws InvalidKeyException {
-        try {
-            var params = AlgorithmParameters.getInstance("EC");
-            params.init(new ECGenParameterSpec(curveName));
-            ECParameterSpec ecSpec = params.getParameterSpec(ECParameterSpec.class);
-
-            byte[] xBytes = new byte[compressed.length - 1];
-            System.arraycopy(compressed, 1, xBytes, 0, xBytes.length);
-            BigInteger x = new BigInteger(1, xBytes);
-
-            BigInteger y = decompressNistY(x, compressed[0], ecSpec.getCurve());
-
-            ECPoint point = new ECPoint(x, y);
-            ECPublicKeySpec spec = new ECPublicKeySpec(point, ecSpec);
-            return keyFactory.generatePublic(spec);
-
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-
-        } catch (InvalidParameterSpecException | InvalidKeySpecException e) {
-            throw new IllegalArgumentException(e);
-        }
-    }
-
-    private static BigInteger decompressNistY(BigInteger x, byte prefix, EllipticCurve curve) {
-        BigInteger a = curve.getA();
-        BigInteger b = curve.getB();
-        BigInteger p = ((java.security.spec.ECFieldFp) curve.getField()).getP();
-
-        // y^2 = x^3 + ax + b
-        BigInteger rhs = x.multiply(x).multiply(x).add(a.multiply(x)).add(b).mod(p);
-        BigInteger y = rhs.modPow(p.add(BigInteger.ONE).shiftRight(2), p);
-
-        if (y.testBit(0) != (prefix == 0x03)) {
-            y = p.subtract(y);
-        }
-        return y;
     }
 }

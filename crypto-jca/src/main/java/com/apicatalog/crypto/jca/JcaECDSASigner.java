@@ -1,18 +1,11 @@
 package com.apicatalog.crypto.jca;
 
-import java.math.BigInteger;
-import java.security.AlgorithmParameters;
 import java.security.InvalidKeyException;
-import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.SignatureException;
-import java.security.spec.ECGenParameterSpec;
-import java.security.spec.ECParameterSpec;
-import java.security.spec.ECPrivateKeySpec;
 import java.security.spec.InvalidKeySpecException;
-import java.security.spec.InvalidParameterSpecException;
 
 /**
  * A signer implementation for ECDSA algorithms using the Java Cryptography
@@ -41,12 +34,19 @@ public final class JcaECDSASigner {
      * @return a new instance of JcaECDSASigner
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaECDSASigner newP256Instance(byte[] privateKey)
-            throws InvalidKeySpecException {
-        return new JcaECDSASigner(
-                "SHA256withECDSA",
-                JcaECDSASigner.toP256PrivateKey(privateKey));
+    public static JcaECDSASigner newP256Instance(byte[] privateKey) throws InvalidKeySpecException {
+        return newP256Instance(JcaECDSAKeyFactory.toP256PrivateKey(privateKey));
+    }
 
+    /**
+     * Creates a new P-256 (SHA256withECDSA) signer instance from a private key.
+     *
+     * @param privateKey the private key
+     * @return a new instance of JcaECDSASigner
+     * @throws InvalidKeySpecException if the provided key specification is invalid
+     */
+    public static JcaECDSASigner newP256Instance(PrivateKey privateKey) throws InvalidKeySpecException {
+        return new JcaECDSASigner("SHA256withECDSA", privateKey);
     }
 
     /**
@@ -56,11 +56,19 @@ public final class JcaECDSASigner {
      * @return a new instance of JcaECDSASigner
      * @throws InvalidKeySpecException if the provided key specification is invalid
      */
-    public static JcaECDSASigner newP384Instance(byte[] privateKey)
-            throws InvalidKeySpecException {
-        return new JcaECDSASigner(
-                "SHA384withECDSA",
-                JcaECDSASigner.toP384PrivateKey(privateKey));
+    public static JcaECDSASigner newP384Instance(byte[] privateKey) throws InvalidKeySpecException {
+        return newP384Instance(JcaECDSAKeyFactory.toP384PrivateKey(privateKey));
+    }
+
+    /**
+     * Creates a new P-384 (SHA384withECDSA) signer instance from a private key.
+     *
+     * @param privateKey the private key
+     * @return a new instance of JcaECDSASigner
+     * @throws InvalidKeySpecException if the provided key specification is invalid
+     */
+    public static JcaECDSASigner newP384Instance(PrivateKey privateKey) throws InvalidKeySpecException {
+        return new JcaECDSASigner("SHA384withECDSA", privateKey);
     }
 
     /**
@@ -135,35 +143,4 @@ public final class JcaECDSASigner {
             return derSignature;
         }
     }
-
-    private static PrivateKey toP256PrivateKey(byte[] rawPrivate) throws InvalidKeySpecException {
-        return toECPrivateKey("secp256r1", rawPrivate);
-    }
-
-    private static PrivateKey toP384PrivateKey(byte[] rawPrivate) throws InvalidKeySpecException {
-        return toECPrivateKey("secp384r1", rawPrivate);
-    }
-
-    private static PrivateKey toECPrivateKey(String curveName, byte[] rawPrivate)
-            throws InvalidKeySpecException {
-        try {
-            var keyFactory = KeyFactory.getInstance("EC");
-
-            var params = AlgorithmParameters.getInstance("EC");
-            params.init(new ECGenParameterSpec(curveName));
-            ECParameterSpec ecSpec = params.getParameterSpec(ECParameterSpec.class);
-
-            // Raw private key is a big-endian scalar integer
-            BigInteger s = new BigInteger(1, rawPrivate);
-            ECPrivateKeySpec spec = new ECPrivateKeySpec(s, ecSpec);
-
-            return keyFactory.generatePrivate(spec);
-
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        } catch (InvalidParameterSpecException e) {
-            throw new IllegalArgumentException(e);
-        }
-    }
-
 }
