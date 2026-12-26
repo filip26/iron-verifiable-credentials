@@ -47,9 +47,9 @@ class TestJca {
 
     static final Map<String, PublicKeyFactory> KEY_FACTORIES = Map.of(
             "P-256", ECDSAKeyFactoryJCA.newP256Instance()::toPublicKey,
-            "P-384", ECDSAKeyFactoryJCA.new384Instance()::toPublicKey
-//            "Ed25519", Ed25519KeyFactoryJCA.newInstance(BC)::toPublicKey,
-//            "ML-DSA-44", MLDSAKeyFactoryJCA.new44Instance(BC)::toPublicKey
+            "P-384", ECDSAKeyFactoryJCA.new384Instance()::toPublicKey,
+            "Ed25519", Ed25519KeyFactoryJCA.newInstance()::toPublicKey,
+            "ML-DSA-44", MLDSAKeyFactoryJCA.new44Instance()::toPublicKey
     );
 
     static final Map<String, AsymmetricVerifierWithRawKey> RAW_VERIFIERS = Map.of(

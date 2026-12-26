@@ -6,9 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.Signature;
 import java.security.SignatureException;
-import java.security.spec.EdECPrivateKeySpec;
 import java.security.spec.InvalidKeySpecException;
-import java.security.spec.NamedParameterSpec;
 
 /**
  * A signer implementation for Ed25519 signatures using the Java Cryptography
@@ -32,10 +30,12 @@ public final class Ed25519SignerJCA {
      *
      * @param privateKey the raw byte array of the private key
      * @return a new instance of JcaEd25519Signer
-     * @throws InvalidKeySpecException if the provided key specification is invalid
+     * @throws InvalidKeySpecException  if the provided key specification is invalid
+     * @throws NoSuchAlgorithmException
      */
-    public static Ed25519SignerJCA newInstance(byte[] privateKey) throws InvalidKeySpecException {
-        return new Ed25519SignerJCA(toPrivateKey(privateKey));
+    public static Ed25519SignerJCA newInstance(byte[] privateKey)
+            throws InvalidKeySpecException, NoSuchAlgorithmException {
+        return new Ed25519SignerJCA(Ed25519KeyFactoryJCA.toPrivateKey(KeyFactory.getInstance("Ed25519"), privateKey));
     }
 
     /**
@@ -55,26 +55,6 @@ public final class Ed25519SignerJCA {
             return signer.sign();
 
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    /**
-     * Loads Ed25519 from 32-byte raw format.
-     * 
-     * @throws InvalidKeySpecException
-     */
-    private static PrivateKey toPrivateKey(byte[] rawPrivateKey) throws InvalidKeySpecException {
-        try {
-            var keyFactory = KeyFactory.getInstance("Ed25519");
-
-            // Construct the spec for Ed25519 using the raw byte array directly
-            NamedParameterSpec paramSpec = NamedParameterSpec.ED25519;
-            var spec = new EdECPrivateKeySpec(paramSpec, rawPrivateKey);
-
-            return keyFactory.generatePrivate(spec);
-
-        } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
     }
