@@ -7,7 +7,7 @@ import java.security.SignatureException;
  * Verifies data signatures compatible with W3C data integrity.
  */
 @FunctionalInterface
-public interface RawAsymmetricVerifier {
+public interface AsymmetricVerifierWithRawKey {
 
     /**
      * Verifies the signature of the provided data.

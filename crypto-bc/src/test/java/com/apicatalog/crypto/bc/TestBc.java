@@ -20,7 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import com.apicatalog.crypto.AsymmetricSigner;
 import com.apicatalog.crypto.AsymmetricVerifier;
 import com.apicatalog.crypto.PublicKeyFactory;
-import com.apicatalog.crypto.RawAsymmetricVerifier;
+import com.apicatalog.crypto.AsymmetricVerifierWithRawKey;
 import com.apicatalog.multibase.MultibaseDecoder;
 import com.apicatalog.multicodec.Multicodec;
 import com.apicatalog.multicodec.Multicodec.Tag;
@@ -45,7 +45,7 @@ class TestBc {
             KeyCodec.MLDSA_44_PRIVATE,
             Multicodec.of("falcon-512-pub", Tag.Key, 4652));
 
-    static final Map<String, RawAsymmetricVerifier> RAW_VERIFIERS = Map.of(
+    static final Map<String, AsymmetricVerifierWithRawKey> RAW_VERIFIERS = Map.of(
             "P-256", ECDSAVerifierBC.newP256Instance(BC)::verify,
             "P-384", ECDSAVerifierBC.newP384Instance(BC)::verify,
             "Ed25519", Ed25519VerifierBC.newInstance(BC)::verify,
@@ -66,7 +66,7 @@ class TestBc {
     @ParameterizedTest
     @MethodSource("vectors")
     @Order(1)
-    void testVerifyVectors(String algo, String publicKey, String privateKey, String data, String signature)
+    void testVerify(String algo, String publicKey, String privateKey, String data, String signature)
             throws Throwable {
 
         var verifier = VERIFIERS.get(algo);
@@ -86,7 +86,7 @@ class TestBc {
     @ParameterizedTest
     @MethodSource("vectors")
     @Order(2)
-    void testRawVerifyVectors(String algo, String publicKey, String privateKey, String data, String signature)
+    void testVerifyWithRawKey(String algo, String publicKey, String privateKey, String data, String signature)
             throws Throwable {
 
         var verifier = RAW_VERIFIERS.get(algo);
@@ -125,8 +125,38 @@ class TestBc {
 
     @ParameterizedTest
     @MethodSource("roundTripResources")
-    @Order(3)
+    @Order(30)
     void testRoundTrip(String algo, String publicKey, String privateKey, String data, String signature)
+            throws Throwable {
+
+        var signer = getSigner(
+                algo,
+                MULTICODEC.decode(MULTIBASE.decode(privateKey)));
+        assertNotNull(signer);
+
+        var signatureBytes = signer.sign(MULTIBASE.decode(data));
+        assertNotNull(signatureBytes);
+
+        assertFalse(Arrays.equals(MULTIBASE.decode(signature), signatureBytes));
+
+        var verifier = VERIFIERS.get(algo);
+        assertNotNull(verifier);
+
+        var keyFactory = KEY_FACTORIES.get(algo);
+        assertNotNull(keyFactory);
+
+        var verified = verifier.verify(
+                keyFactory.toPublicKey(MULTICODEC.decode(MULTIBASE.decode(publicKey))),
+                MULTIBASE.decode(data),
+                signatureBytes);
+
+        assertTrue(verified);
+    }
+
+    @ParameterizedTest
+    @MethodSource("roundTripResources")
+    @Order(31)
+    void testRoundTripWithRawKey(String algo, String publicKey, String privateKey, String data, String signature)
             throws Throwable {
 
         var signer = getSigner(
