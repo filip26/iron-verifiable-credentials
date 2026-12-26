@@ -30,7 +30,7 @@ import com.apicatalog.rdf.canon.RdfCanon;
 import com.apicatalog.security.Digestor;
 import com.apicatalog.security.vocab.SecurityContexts;
 import com.apicatalog.tree.io.Tree;
-import com.apicatalog.tree.io.jakcson.Jackson2Parser;
+import com.apicatalog.tree.io.jackson.Jackson2Parser;
 import com.apicatalog.trust.lexical.PropertyMapAccessor;
 import com.apicatalog.trust.lexical.PropertyMapProcessor;
 import com.apicatalog.trust.lexical.PropertyProofCursor;
@@ -48,7 +48,7 @@ import com.fasterxml.jackson.core.JsonParseException;
 
 class Resources {
 
-    static final DocumentLoader LOADER = StaticLoader.builder()
+    static final DocumentLoader CONTEXT_LOADER = StaticLoader.builder()
             .reader(Resources::read)
             // import all registered security contexts
             .classpath(SecurityContexts.classpaths())
@@ -179,9 +179,9 @@ class Resources {
         try {
             switch (document) {
             case Map<?, ?> map ->
-                JsonLd.toRdf((Map<String, ?>) map, consumer::accept, Options.with(LOADER));
+                JsonLd.toRdf((Map<String, ?>) map, consumer::accept, Options.with(CONTEXT_LOADER));
             case Collection<?> col ->
-                JsonLd.toRdf(col, consumer::accept, Options.with(LOADER));
+                JsonLd.toRdf(col, consumer::accept, Options.with(CONTEXT_LOADER));
             default -> throw new IllegalArgumentException();
             }
 
@@ -192,7 +192,7 @@ class Resources {
 
     static final List<?> expand(Map<String, ?> document) {
         try {
-            return (List<?>) JsonLd.expand(document, Options.with(LOADER));
+            return (List<?>) JsonLd.expand(document, Options.with(CONTEXT_LOADER));
 
         } catch (JsonLdException e) {
             throw new IllegalStateException(e);

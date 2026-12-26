@@ -26,7 +26,7 @@ import com.apicatalog.di.suite.MLDSA2024;
 import com.apicatalog.di.suite.SLHDSA2024;
 import com.apicatalog.did.key.DidKey;
 import com.apicatalog.did.key.DidKeyResolver;
-import com.apicatalog.did.resolver.MultiKeyResolver;
+import com.apicatalog.did.resolver.PublicKeyResolver;
 import com.apicatalog.multibase.Multibase;
 import com.apicatalog.multibase.MultibaseDecoder;
 import com.apicatalog.multicodec.codec.KeyCodec;
@@ -38,7 +38,6 @@ import com.apicatalog.trust.proof.ProofVerifier;
 class VerifierTest {
 
     static final ContextAwareResolver MODEL_RESOLVER = ContextAwareResolver.newBuilder()
-
             // legacy model support
             .model(ctx -> ctx.contains(Ed25519Signature2020.CONTEXT_URI), Resources.DI_LEGACY_MODEL)
 
@@ -51,30 +50,31 @@ class VerifierTest {
             .build();
 
     static final DidKeyResolver DID_KEY_RESOLVER = DidKeyResolver.newBuilder()
-            .multibaseDecoder(MultibaseDecoder.getInstance(
+            .multibase(MultibaseDecoder.getInstance(
                     Multibase.BASE_58_BTC,
                     Multibase.BASE_64_URL)::decode)
             .multikey()
+            .j
             .build();
 
-    static final MultiKeyResolver MULTIKEY_RESOLVER = MultiKeyResolver.newBuilder()
+    static final PublicKeyResolver MULTIKEY_RESOLVER = PublicKeyResolver.newBuilder()
             .codec(EdDSA2022.ALGORITHM, KeyCodec.ED25519_PUBLIC.varint())
             .codec(ECDSA2019.P256, KeyCodec.P256_PUBLIC.varint())
             .codec(ECDSA2019.P384, KeyCodec.P384_PUBLIC.varint())
             .codec(MLDSA2024.ALGORITHM_44, KeyCodec.MLDSA_44_PUBLIC.varint())
             .codec(SLHDSA2024.ALGORITHM_SHA2_128s, KeyCodec.SLHDSA_SHA2_128S_PUBLIC.varint())
-            .methodResolver(DidKey.METHOD_NAME, DID_KEY_RESOLVER)
-            .documentResolver(DidKey.METHOD_NAME, DID_KEY_RESOLVER)
+            .method(DidKey.METHOD_NAME, DID_KEY_RESOLVER)
+            .document(DidKey.METHOD_NAME, DID_KEY_RESOLVER)
             .build();
 
-    static ProofVerifier PROOF_VERIFIER = ProofVerifier.newBuilder()
-            .publicKeyResolver(MULTIKEY_RESOLVER::getPublicKey)
+    static final ProofVerifier PROOF_VERIFIER = ProofVerifier.newBuilder()
+            .publicKey(MULTIKEY_RESOLVER::publicKey)
             .verifier(EdDSA2022.ALGORITHM, BCEd25519Verifier.getInstance()::verify)
             .verifier(ECDSA2019.P256, BCECDSAVerifier.getP256Instance()::verify)
             .verifier(ECDSA2019.P384, BCECDSAVerifier.getP384Instance()::verify)
             .verifier(MLDSA2024.ALGORITHM_44, BCMLDSAVerifier.get44Instance()::verify)
             .verifier(SLHDSA2024.ALGORITHM_SHA2_128s, BCSLHDSAVerifier.get128sInstance()::verify)
-            .digestFactory(Resources.DIGEST_FACTORY)
+            .digestor(Resources.DIGEST_FACTORY)
             .build();
 
     @ParameterizedTest

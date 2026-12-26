@@ -1,6 +1,7 @@
 package com.apicatalog.trust.proof;
 
 import java.security.InvalidKeyException;
+import java.security.MessageDigest;
 import java.security.SignatureException;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -135,13 +136,13 @@ public class ProofVerifier {
 
     public static class Builder {
 
-        Collection<String> proofTypes;
+        Set<String> proofTypes;
         Map<String, AsymmetricVerifier> verifiers;
         PublicKeyResolver resolver;
-        Digestor.Factory digestFactory;
+        Digestor.Factory digestor;
 
         private Builder() {
-            this.proofTypes = new HashSet<String>();
+            this.proofTypes = new HashSet<>();
             this.verifiers = new HashMap<>();
         }
 
@@ -151,7 +152,7 @@ public class ProofVerifier {
 //            return this;
 //        }
 
-        public Builder publicKeyResolver(PublicKeyResolver resolver) {
+        public Builder publicKey(PublicKeyResolver resolver) {
             this.resolver = resolver;
             return this;
         }
@@ -161,13 +162,32 @@ public class ProofVerifier {
             return this;
         }
 
-        public Builder digestFactory(Digestor.Factory digestFactory) {
-            this.digestFactory = digestFactory;
+        public Builder digestor(Digestor.Factory digestFactory) {
+            this.digestor = digestFactory;
             return this;
         }
 
         public ProofVerifier build() {
-            return new ProofVerifier(Set.copyOf(proofTypes), resolver, Map.copyOf(verifiers), digestFactory);
+
+            if (proofTypes.isEmpty()) {
+                throw new IllegalStateException();
+            }
+            if (resolver == null) {
+                throw new IllegalStateException();
+            }
+            if (verifiers.isEmpty()) {
+                throw new IllegalStateException();
+            }
+
+            return new ProofVerifier(
+                    Set.copyOf(proofTypes),
+                    resolver,
+                    Map.copyOf(verifiers),
+                    digestor);
+                    //TODO
+//                    digestor != null
+//                            ? digestor
+//                            : algo -> MessageDigest.getInstance(algo)::digest);
         }
     }
 }

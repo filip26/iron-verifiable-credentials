@@ -54,9 +54,14 @@ public class ContextAwareResolver {
 
     public static class Builder {
 
-        private final Collection<Predicate<SequencedCollection<?>>> contextPredicates = new ArrayList<>();;
-        private final Collection<Model> models = new ArrayList<>();
+        private final List<Predicate<SequencedCollection<?>>> contextPredicates;
+        private final List<Model> models;
 
+        Builder() {
+            this.contextPredicates = new ArrayList<>();
+            this.models = new ArrayList<>();
+        }
+        
         public Builder model(
                 Predicate<SequencedCollection<?>> contextPredicate,
                 Model... models) {

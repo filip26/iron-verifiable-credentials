@@ -65,7 +65,7 @@
         <jcs.version>3.0.0</jcs.version>
         <rdfc.version>4.1.1</rdfc.version>
         <jsonld.version>2.0.0</jsonld.version>
-        <did.key.version>0.11.0</did.key.version>
+        <did.key.version>1.0.0-SNAPSHOT</did.key.version>
         <crypto.version>1.0.0</crypto.version>
         <multicodec.version>4.0.0</multicodec.version>
         <tree-io.version>1.0.0-M2</tree-io.version>

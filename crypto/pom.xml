@@ -25,7 +25,7 @@
     <modules>
         <module>crypto-bouncycastle</module>
         <module>crypto-jca</module>
-        <!--<module>crypto-gcloud-kms</module> -->
+        <module>crypto-gcloud-kms</module>
     </modules>
 
     <build>

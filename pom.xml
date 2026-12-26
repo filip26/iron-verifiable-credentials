@@ -24,9 +24,7 @@
 
     <modules>
         <module>security-contexts</module>
-        <module>crypto-bc</module>
-        <module>crypto-jca</module>
-        <module>crypto-gcloud-kms</module>
+        <module>crypto</module>
         <module>data-integrity</module>
         <module>selective-disclosure</module>
 	<!--	<module>barcodes</module> -->
