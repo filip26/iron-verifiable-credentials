@@ -13,17 +13,19 @@ import java.security.spec.NamedParameterSpec;
 
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
-public class Ed25519KeyFactoryBC {
+public final class Ed25519KeyFactoryBC {
 
+    private static final String ALGORITHM = "Ed25519";
+    
     private final KeyFactory keyFactory;
 
-    public Ed25519KeyFactoryBC(KeyFactory keyFactory) {
+    private Ed25519KeyFactoryBC(KeyFactory keyFactory) {
         this.keyFactory = keyFactory;
     }
 
     public static Ed25519KeyFactoryBC newInstance(BouncyCastleProvider provider) {
         try {
-            return new Ed25519KeyFactoryBC(KeyFactory.getInstance("Ed25519", provider));
+            return new Ed25519KeyFactoryBC(KeyFactory.getInstance(ALGORITHM, provider));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

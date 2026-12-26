@@ -7,6 +7,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
+import java.util.function.Function;
 
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
@@ -24,14 +25,18 @@ import org.bouncycastle.pqc.crypto.util.PublicKeyFactory;
 public final class MLDSAKeyFactoryBC {
 
     private final KeyFactory keyFactory;
+    private final Function<byte[], MLDSAPublicKeyParameters> publicKeyParamsFactory;
 
-    private MLDSAKeyFactoryBC(KeyFactory keyFactory) {
+    private MLDSAKeyFactoryBC(KeyFactory keyFactory, Function<byte[], MLDSAPublicKeyParameters> publicKeyParamsFactory) {
         this.keyFactory = keyFactory;
+        this.publicKeyParamsFactory = publicKeyParamsFactory;
     }
 
     public static MLDSAKeyFactoryBC new44Instance(BouncyCastleProvider provider) {
         try {
-            return new MLDSAKeyFactoryBC(KeyFactory.getInstance("ML-DSA-44", provider));
+            return new MLDSAKeyFactoryBC(
+                    KeyFactory.getInstance("ML-DSA-44", provider),
+                    MLDSAKeyFactoryBC::to44PublicKeyParams);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
@@ -39,7 +44,7 @@ public final class MLDSAKeyFactoryBC {
 
     public PublicKey toPublicKey(byte[] publicKey) throws InvalidKeySpecException {
         try {
-            var params = toPublicKeyParams(publicKey);
+            var params = to44PublicKeyParams(publicKey);
             AlgorithmIdentifier algId = new AlgorithmIdentifier(NISTObjectIdentifiers.id_ml_dsa_44);
             SubjectPublicKeyInfo spki = new SubjectPublicKeyInfo(algId, params.getEncoded());
             X509EncodedKeySpec keySpec = new X509EncodedKeySpec(spki.getEncoded());
@@ -47,10 +52,6 @@ public final class MLDSAKeyFactoryBC {
         } catch (IOException e) {
             throw new InvalidKeySpecException("Failed to encode ML-DSA-44 public key", e);
         }
-    }
-
-    public static MLDSAPublicKeyParameters toPublicKeyParams(byte[] publicKey) {
-        return new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_44, publicKey);
     }
 
     public static MLDSAPublicKeyParameters toPublicKeyParams(PublicKey publicKey) throws InvalidKeyException {
@@ -61,7 +62,11 @@ public final class MLDSAKeyFactoryBC {
         }
     }
 
-    public static MLDSAPrivateKeyParameters toPrivateKeyParams(byte[] privKey) {
+    public static MLDSAPublicKeyParameters to44PublicKeyParams(byte[] publicKey) {
+        return new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_44, publicKey);
+    }
+
+    public static MLDSAPrivateKeyParameters to44PrivateKeyParams(byte[] privKey) {
         return new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44, privKey);
     }
 }

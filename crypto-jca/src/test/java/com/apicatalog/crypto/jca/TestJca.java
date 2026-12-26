@@ -19,6 +19,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.apicatalog.crypto.AsymmetricSigner;
 import com.apicatalog.crypto.AsymmetricVerifier;
+import com.apicatalog.crypto.AsymmetricVerifierWithRawKey;
+import com.apicatalog.crypto.PublicKeyFactory;
 import com.apicatalog.multibase.MultibaseDecoder;
 import com.apicatalog.multicodec.MulticodecDecoder;
 import com.apicatalog.multicodec.codec.KeyCodec;
@@ -43,12 +45,45 @@ class TestJca {
             "Ed25519", Ed25519VerifierJCA.getInstance()::verify,
             "ML-DSA-44", MLDSAVerifierJCA.get44Instance()::verify);
 
+    static final Map<String, PublicKeyFactory> KEY_FACTORIES = Map.of(
+            "P-256", ECDSAKeyFactoryJCA.newP256Instance()::toPublicKey,
+            "P-384", ECDSAKeyFactoryJCA.new384Instance()::toPublicKey
+//            "Ed25519", Ed25519KeyFactoryJCA.newInstance(BC)::toPublicKey,
+//            "ML-DSA-44", MLDSAKeyFactoryJCA.new44Instance(BC)::toPublicKey
+    );
+
+    static final Map<String, AsymmetricVerifierWithRawKey> RAW_VERIFIERS = Map.of(
+            "P-256", ECDSAVerifierJCA.getP256Instance()::verify,
+            "P-384", ECDSAVerifierJCA.getP384Instance()::verify,
+            "Ed25519", Ed25519VerifierJCA.getInstance()::verify,
+            "ML-DSA-44", MLDSAVerifierJCA.get44Instance()::verify);
+
     @ParameterizedTest
     @MethodSource("vectors")
     @Order(1)
     void testVerify(String algo, String publicKey, String privateKey, String data, String signature) throws Throwable {
 
         var verifier = VERIFIERS.get(algo);
+        assertNotNull(verifier);
+
+        var keyFactory = KEY_FACTORIES.get(algo);
+        assertNotNull(keyFactory);
+
+        var verified = verifier.verify(
+                keyFactory.toPublicKey(MULTICODEC.decode(MULTIBASE.decode(publicKey))),
+                MULTIBASE.decode(data),
+                MULTIBASE.decode(signature));
+
+        assertTrue(verified);
+    }
+
+    @ParameterizedTest
+    @MethodSource("vectors")
+    @Order(2)
+    void testVerifyWitRawKey(String algo, String publicKey, String privateKey, String data, String signature)
+            throws Throwable {
+
+        var verifier = RAW_VERIFIERS.get(algo);
         assertNotNull(verifier);
 
         var verified = verifier.verify(
@@ -79,8 +114,8 @@ class TestJca {
 
     @ParameterizedTest
     @MethodSource("roundTripVectors")
-    @Order(3)
-    void testRoundTrip(String algo, String publicKey, String privateKey, String data, String signature)
+    @Order(31)
+    void testRoundTripWitRawKey(String algo, String publicKey, String privateKey, String data, String signature)
             throws Throwable {
 
         var signer = getSigner(
@@ -94,7 +129,7 @@ class TestJca {
 
         assertFalse(Arrays.equals(MULTIBASE.decode(signature), signatureBytes));
 
-        var verifier = VERIFIERS.get(algo);
+        var verifier = RAW_VERIFIERS.get(algo);
         assertNotNull(verifier);
 
         var verified = verifier.verify(

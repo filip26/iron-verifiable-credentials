@@ -46,7 +46,7 @@ public final class MLDSASignerBC {
      * @return a BCMLDSASigner instance for ML-DSA-44
      */
     public static MLDSASignerBC new44Instance(byte[] privateKey, SecureRandom randon) {
-        return new MLDSASignerBC(MLDSAKeyFactoryBC.toPrivateKeyParams(privateKey), randon);
+        return new MLDSASignerBC(MLDSAKeyFactoryBC.to44PrivateKeyParams(privateKey), randon);
     }
 
     /**

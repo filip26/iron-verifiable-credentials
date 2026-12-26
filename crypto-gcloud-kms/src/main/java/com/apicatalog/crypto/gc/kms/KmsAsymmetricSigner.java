@@ -42,34 +42,6 @@ public final class KmsAsymmetricSigner {
         this.kmsKeyResource = kmsKeyResource;
     }
 
-    public static KmsAsymmetricSigner newP256Instance(String kmsKeyResource, KeyManagementServiceClient kms) {
-        return new KmsAsymmetricSigner(
-                KmsAsymmetricSigner::ec256Sign,
-                kms,
-                kmsKeyResource);
-    }
-
-    public static KmsAsymmetricSigner newP384Instance(String kmsKeyResource, KeyManagementServiceClient kms) {
-        return new KmsAsymmetricSigner(
-                KmsAsymmetricSigner::ec384Sign,
-                kms,
-                kmsKeyResource);
-    }
-
-    public static KmsAsymmetricSigner newEd25519Instance(String kmsKeyResource, KeyManagementServiceClient kms) {
-        return new KmsAsymmetricSigner(
-                KmsAsymmetricSigner::sign,
-                kms,
-                kmsKeyResource);
-    }
-
-    public static KmsAsymmetricSigner newDSAInstance(String kmsKeyResource, KeyManagementServiceClient kms) {
-        return new KmsAsymmetricSigner(
-                KmsAsymmetricSigner::sign,
-                kms,
-                kmsKeyResource);
-    }
-
     /**
      * Creates a new {@link KmsAsymmetricSigner} instance for the specified KMS
      * algorithm.
@@ -106,6 +78,35 @@ public final class KmsAsymmetricSigner {
         };
     }
 
+
+    public static KmsAsymmetricSigner newP256Instance(String kmsKeyResource, KeyManagementServiceClient kms) {
+        return new KmsAsymmetricSigner(
+                KmsAsymmetricSigner::newP256SignRequest,
+                kms,
+                kmsKeyResource);
+    }
+
+    public static KmsAsymmetricSigner newP384Instance(String kmsKeyResource, KeyManagementServiceClient kms) {
+        return new KmsAsymmetricSigner(
+                KmsAsymmetricSigner::newP384SignRequest,
+                kms,
+                kmsKeyResource);
+    }
+
+    public static KmsAsymmetricSigner newEd25519Instance(String kmsKeyResource, KeyManagementServiceClient kms) {
+        return new KmsAsymmetricSigner(
+                KmsAsymmetricSigner::newSignRequest,
+                kms,
+                kmsKeyResource);
+    }
+
+    public static KmsAsymmetricSigner newDSAInstance(String kmsKeyResource, KeyManagementServiceClient kms) {
+        return new KmsAsymmetricSigner(
+                KmsAsymmetricSigner::newSignRequest,
+                kms,
+                kmsKeyResource);
+    }
+
     /**
      * Signs input data using the configured Google Cloud KMS key.
      *
@@ -119,7 +120,7 @@ public final class KmsAsymmetricSigner {
                 .toByteArray();
     }
 
-    private static AsymmetricSignRequest ec256Sign(KeyManagementServiceClient kms, String resource, byte[] blob) {
+    private static AsymmetricSignRequest newP256SignRequest(KeyManagementServiceClient kms, String resource, byte[] blob) {
         try {
             final var hash = MessageDigest.getInstance("SHA-256").digest(blob);
             return AsymmetricSignRequest.newBuilder()
@@ -133,7 +134,7 @@ public final class KmsAsymmetricSigner {
         }
     }
 
-    private static AsymmetricSignRequest ec384Sign(KeyManagementServiceClient kms, String resource, byte[] blob) {
+    private static AsymmetricSignRequest newP384SignRequest(KeyManagementServiceClient kms, String resource, byte[] blob) {
         try {
             final var hash = MessageDigest.getInstance("SHA-384").digest(blob);
             return AsymmetricSignRequest.newBuilder()
@@ -147,7 +148,7 @@ public final class KmsAsymmetricSigner {
         }
     }
 
-    private static AsymmetricSignRequest sign(KeyManagementServiceClient kms, String resource, byte[] blob) {
+    private static AsymmetricSignRequest newSignRequest(KeyManagementServiceClient kms, String resource, byte[] blob) {
         return AsymmetricSignRequest.newBuilder()
                 .setName(resource)
                 .setData(ByteString.copyFrom(blob))

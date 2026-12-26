@@ -25,13 +25,13 @@ public final class KmsPublicKeyExporter {
 
     /**
      * Converts a Google Cloud KMS public key into its corresponding
-     * Multibase-encoded string.
+     * Multibase-Multicodec-encoded string.
      *
      * @param publicKey the Google Cloud KMS public key object, must not be null
-     * @return the Multibase-encoded public key string
+     * @return the Multibase-Multicodec-encoded public key string
      * @throws IllegalArgumentException if the key type or algorithm is unsupported
      */
-    public static String publicKeyMultibase(com.google.cloud.kms.v1.PublicKey publicKey) {
+    public static String encode(com.google.cloud.kms.v1.PublicKey publicKey) {
 
         Objects.requireNonNull(publicKey, "publicKey must not be null");
 

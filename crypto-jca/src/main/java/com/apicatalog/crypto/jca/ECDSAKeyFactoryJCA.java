@@ -28,12 +28,20 @@ public final class ECDSAKeyFactoryJCA {
         this.keyFactory = keyFactory;
     }
 
-    public static ECDSAKeyFactoryJCA newP256Instance() throws NoSuchAlgorithmException {
-        return new ECDSAKeyFactoryJCA(P256_CURVE_NAME, KeyFactory.getInstance("EC"));
+    public static ECDSAKeyFactoryJCA newP256Instance() {
+        try {
+            return new ECDSAKeyFactoryJCA(P256_CURVE_NAME, KeyFactory.getInstance("EC"));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException();
+        }
     }
 
-    public static ECDSAKeyFactoryJCA newP284Instance() throws NoSuchAlgorithmException {
-        return new ECDSAKeyFactoryJCA(P384_CURVE_NAME, KeyFactory.getInstance("EC"));
+    public static ECDSAKeyFactoryJCA new384Instance() {
+        try {
+            return new ECDSAKeyFactoryJCA(P384_CURVE_NAME, KeyFactory.getInstance("EC"));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException();
+        }
     }
 
     public PublicKey toPublicKey(byte[] compressed) throws InvalidKeySpecException {

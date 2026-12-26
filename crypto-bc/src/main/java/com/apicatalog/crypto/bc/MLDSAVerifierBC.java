@@ -42,15 +42,26 @@ public final class MLDSAVerifierBC {
      */
     public boolean verify(byte[] publicKey, byte[] data, byte[] signature)
             throws SignatureException, InvalidKeyException {
-        return verify(MLDSAKeyFactoryBC.toPublicKeyParams(publicKey), data, signature);
+        return verify(MLDSAKeyFactoryBC.to44PublicKeyParams(publicKey), data, signature);
     }
 
+    /**
+     * Verifies the ML-DSA-44 signature against the given data and public key.
+     *
+     * @param publicKey the public key
+     * @param data      the data that was signed
+     * @param signature the raw signature bytes to verify
+     * @return true if the signature is valid, false otherwise
+     * @throws SignatureException  if a signature parsing or verification error
+     *                             occurs
+     * @throws InvalidKeyException if the provided public key is invalid
+     */
     public boolean verify(PublicKey publicKey, byte[] data, byte[] signature)
             throws SignatureException, InvalidKeyException {
 
         if (publicKey instanceof MLDSAPublicKey bcPublicKey) {
             return verify(
-                    MLDSAKeyFactoryBC.toPublicKeyParams(bcPublicKey.getPublicData()),
+                    MLDSAKeyFactoryBC.to44PublicKeyParams(bcPublicKey.getPublicData()),
                     data,
                     signature);
 
@@ -61,6 +72,18 @@ public final class MLDSAVerifierBC {
                 signature);
     }
 
+    /**
+     * Verifies the ML-DSA-44 signature against the given data and public key
+     * parameters.
+     *
+     * @param publicKeyParams the public key parameters
+     * @param data            the data that was signed
+     * @param signature       the raw signature bytes to verify
+     * @return true if the signature is valid, false otherwise
+     * @throws SignatureException  if a signature parsing or verification error
+     *                             occurs
+     * @throws InvalidKeyException if the provided public key is invalid
+     */
     public boolean verify(MLDSAPublicKeyParameters publicKeyParams, byte[] data, byte[] signature)
             throws SignatureException, InvalidKeyException {
 

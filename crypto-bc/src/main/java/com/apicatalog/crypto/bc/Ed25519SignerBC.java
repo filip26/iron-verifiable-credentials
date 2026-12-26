@@ -15,6 +15,8 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
  */
 public final class Ed25519SignerBC {
 
+    private static final String ALGORITHM = "Ed25519";
+    
     private final BouncyCastleProvider provider;
     private final PrivateKey privateKey;
 
@@ -43,7 +45,7 @@ public final class Ed25519SignerBC {
         return new Ed25519SignerBC(
                 provider,
                 Ed25519KeyFactoryBC.toPrivateKey(
-                        KeyFactory.getInstance("Ed25519", provider),
+                        KeyFactory.getInstance(ALGORITHM, provider),
                         privateKey));
     }
 
@@ -56,7 +58,7 @@ public final class Ed25519SignerBC {
      */
     public byte[] sign(byte[] data) throws SignatureException {
         try {
-            var signer = Signature.getInstance("Ed25519", provider);
+            var signer = Signature.getInstance(ALGORITHM, provider);
             signer.initSign(privateKey);
             signer.update(data);
             return signer.sign();
