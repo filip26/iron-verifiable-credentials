@@ -4,16 +4,18 @@ import java.io.IOException;
 import java.security.InvalidKeyException;
 import java.security.KeyFactory;
 import java.security.NoSuchAlgorithmException;
-import java.security.NoSuchProviderException;
 import java.security.PublicKey;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
 
+import org.bouncycastle.asn1.nist.NISTObjectIdentifiers;
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.crypto.params.MLDSAParameters;
+import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters;
 import org.bouncycastle.crypto.params.MLDSAPublicKeyParameters;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.pqc.crypto.util.PublicKeyFactory;
-import org.bouncycastle.pqc.crypto.util.SubjectPublicKeyInfoFactory;
 
 /**
  * A verifier for ML-DSA (Module-Lattice-Based Digital Signature Algorithm)
@@ -21,6 +23,31 @@ import org.bouncycastle.pqc.crypto.util.SubjectPublicKeyInfoFactory;
  */
 public final class MLDSAKeyFactoryBC {
 
+    private final KeyFactory keyFactory;
+
+    private MLDSAKeyFactoryBC(KeyFactory keyFactory) {
+        this.keyFactory = keyFactory;
+    }
+
+    public static MLDSAKeyFactoryBC new44Instance(BouncyCastleProvider provider) {
+        try {
+            return new MLDSAKeyFactoryBC(KeyFactory.getInstance("ML-DSA-44", provider));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public PublicKey toPublicKey(byte[] publicKey) throws InvalidKeySpecException {
+        try {
+            var params = toPublicKeyParams(publicKey);
+            AlgorithmIdentifier algId = new AlgorithmIdentifier(NISTObjectIdentifiers.id_ml_dsa_44);
+            SubjectPublicKeyInfo spki = new SubjectPublicKeyInfo(algId, params.getEncoded());
+            X509EncodedKeySpec keySpec = new X509EncodedKeySpec(spki.getEncoded());
+            return keyFactory.generatePublic(keySpec);
+        } catch (IOException e) {
+            throw new InvalidKeySpecException("Failed to encode ML-DSA-44 public key", e);
+        }
+    }
 
     public static MLDSAPublicKeyParameters toPublicKeyParams(byte[] publicKey) {
         return new MLDSAPublicKeyParameters(MLDSAParameters.ml_dsa_44, publicKey);
@@ -34,19 +61,7 @@ public final class MLDSAKeyFactoryBC {
         }
     }
 
-    private static PublicKey toPublicKey(byte[] publicKey) throws InvalidKeySpecException {
-        try {
-            var params = toPublicKeyParams(publicKey);
-            SubjectPublicKeyInfo spki = SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(params);
-            X509EncodedKeySpec keySpec = new X509EncodedKeySpec(spki.getEncoded());
-            KeyFactory keyFactory = KeyFactory.getInstance("ML-DSA-44", "BC");
-            return keyFactory.generatePublic(keySpec);
-        } catch (IOException e) {
-            throw new InvalidKeySpecException("Failed to encode ML-DSA-44 public key", e);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        } catch (NoSuchProviderException e) {
-            throw new IllegalStateException(e);
-        }
+    public static MLDSAPrivateKeyParameters toPrivateKeyParams(byte[] privKey) {
+        return new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44, privKey);
     }
 }

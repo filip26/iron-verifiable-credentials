@@ -2,6 +2,7 @@ package com.apicatalog.crypto.bc;
 
 import java.math.BigInteger;
 import java.security.KeyFactory;
+import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.spec.EdECPoint;
@@ -10,7 +11,27 @@ import java.security.spec.EdECPublicKeySpec;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.NamedParameterSpec;
 
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+
 public class Ed25519KeyFactoryBC {
+
+    private final KeyFactory keyFactory;
+
+    public Ed25519KeyFactoryBC(KeyFactory keyFactory) {
+        this.keyFactory = keyFactory;
+    }
+
+    public static Ed25519KeyFactoryBC newInstance(BouncyCastleProvider provider) {
+        try {
+            return new Ed25519KeyFactoryBC(KeyFactory.getInstance("Ed25519", provider));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public PublicKey toPublicKey(byte[] compressed) throws InvalidKeySpecException {
+        return toPublicKey(keyFactory, compressed);
+    }
 
     public static PublicKey toPublicKey(KeyFactory keyFactory, byte[] publicKey)
             throws InvalidKeySpecException {

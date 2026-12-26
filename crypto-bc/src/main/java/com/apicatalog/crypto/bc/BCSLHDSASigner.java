@@ -62,7 +62,7 @@ public final class BCSLHDSASigner {
      * @return the generated signature
      * @throws SignatureException if an error occurs during signature generation
      */
-    public byte[] sign(final byte[] data) throws SignatureException {
+    public byte[] sign(byte[] data) throws SignatureException {
         var signer = new SLHDSASigner();
 
         if (random != null) {

@@ -30,12 +30,20 @@ public final class ECDSAKeyFactoryBC {
         this.keyFactory = keyFactory;
     }
 
-    public static ECDSAKeyFactoryBC newP256Instance(BouncyCastleProvider provider) throws NoSuchAlgorithmException {
-        return new ECDSAKeyFactoryBC(P256_CURVE_NAME, KeyFactory.getInstance("EC", provider));
+    public static ECDSAKeyFactoryBC newP256Instance(BouncyCastleProvider provider) {
+        try {
+            return new ECDSAKeyFactoryBC(P256_CURVE_NAME, KeyFactory.getInstance("EC", provider));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
-    public static ECDSAKeyFactoryBC newP284Instance(BouncyCastleProvider provider) throws NoSuchAlgorithmException {
-        return new ECDSAKeyFactoryBC(P384_CURVE_NAME, KeyFactory.getInstance("EC", provider));
+    public static ECDSAKeyFactoryBC newP384Instance(BouncyCastleProvider provider) {
+        try {
+            return new ECDSAKeyFactoryBC(P384_CURVE_NAME, KeyFactory.getInstance("EC", provider));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public PublicKey toPublicKey(byte[] compressed) throws InvalidKeySpecException {

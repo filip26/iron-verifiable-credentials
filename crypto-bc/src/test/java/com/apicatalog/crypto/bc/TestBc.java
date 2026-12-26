@@ -19,6 +19,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.apicatalog.crypto.AsymmetricSigner;
 import com.apicatalog.crypto.AsymmetricVerifier;
+import com.apicatalog.crypto.PublicKeyFactory;
+import com.apicatalog.crypto.RawAsymmetricVerifier;
 import com.apicatalog.multibase.MultibaseDecoder;
 import com.apicatalog.multicodec.Multicodec;
 import com.apicatalog.multicodec.Multicodec.Tag;
@@ -43,11 +45,23 @@ class TestBc {
             KeyCodec.MLDSA_44_PRIVATE,
             Multicodec.of("falcon-512-pub", Tag.Key, 4652));
 
+    static final Map<String, RawAsymmetricVerifier> RAW_VERIFIERS = Map.of(
+            "P-256", ECDSAVerifierBC.newP256Instance(BC)::verify,
+            "P-384", ECDSAVerifierBC.newP384Instance(BC)::verify,
+            "Ed25519", Ed25519VerifierBC.newInstance(BC)::verify,
+            "ML-DSA-44", MLDSAVerifierBC.get44Instance()::verify);
+
     static final Map<String, AsymmetricVerifier> VERIFIERS = Map.of(
             "P-256", ECDSAVerifierBC.newP256Instance(BC)::verify,
             "P-384", ECDSAVerifierBC.newP384Instance(BC)::verify,
             "Ed25519", Ed25519VerifierBC.newInstance(BC)::verify,
             "ML-DSA-44", MLDSAVerifierBC.get44Instance()::verify);
+
+    static final Map<String, PublicKeyFactory> KEY_FACTORIES = Map.of(
+            "P-256", ECDSAKeyFactoryBC.newP256Instance(BC)::toPublicKey,
+            "P-384", ECDSAKeyFactoryBC.newP384Instance(BC)::toPublicKey,
+            "Ed25519", Ed25519KeyFactoryBC.newInstance(BC)::toPublicKey,
+            "ML-DSA-44", MLDSAKeyFactoryBC.new44Instance(BC)::toPublicKey);
 
     @ParameterizedTest
     @MethodSource("vectors")
@@ -56,6 +70,26 @@ class TestBc {
             throws Throwable {
 
         var verifier = VERIFIERS.get(algo);
+        assertNotNull(verifier);
+
+        var keyFactory = KEY_FACTORIES.get(algo);
+        assertNotNull(keyFactory);
+
+        var verified = verifier.verify(
+                keyFactory.toPublicKey(MULTICODEC.decode(MULTIBASE.decode(publicKey))),
+                MULTIBASE.decode(data),
+                MULTIBASE.decode(signature));
+
+        assertTrue(verified);
+    }
+
+    @ParameterizedTest
+    @MethodSource("vectors")
+    @Order(2)
+    void testRawVerifyVectors(String algo, String publicKey, String privateKey, String data, String signature)
+            throws Throwable {
+
+        var verifier = RAW_VERIFIERS.get(algo);
         assertNotNull(verifier);
 
         var verified = verifier.verify(
@@ -68,7 +102,7 @@ class TestBc {
 
     @ParameterizedTest
     @MethodSource("signVectors")
-    @Order(2)
+    @Order(20)
     void testSignVectors(String algo, String publicKey, String privateKey, String data, String signature)
             throws Throwable {
 
@@ -105,7 +139,7 @@ class TestBc {
 
         assertFalse(Arrays.equals(MULTIBASE.decode(signature), signatureBytes));
 
-        var verifier = VERIFIERS.get(algo);
+        var verifier = RAW_VERIFIERS.get(algo);
         assertNotNull(verifier);
 
         var verified = verifier.verify(
@@ -134,7 +168,7 @@ class TestBc {
         return switch (algo) {
         case "P-256" -> ECDSASignerBC.newP256Instance(privateKey, random)::sign;
         case "P-384" -> ECDSASignerBC.newP384Instance(privateKey, random)::sign;
-        case "ML-DSA-44" -> BCMLDSASigner.new44Instance(privateKey, random)::sign;
+        case "ML-DSA-44" -> MLDSASignerBC.new44Instance(privateKey, random)::sign;
         default -> throw new IllegalArgumentException("Unsupported algorithm " + algo);
         };
     }

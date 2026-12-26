@@ -4,7 +4,6 @@ import java.security.SecureRandom;
 import java.security.SignatureException;
 
 import org.bouncycastle.crypto.CryptoException;
-import org.bouncycastle.crypto.params.MLDSAParameters;
 import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters;
 import org.bouncycastle.crypto.params.ParametersWithRandom;
 import org.bouncycastle.crypto.signers.MLDSASigner;
@@ -13,7 +12,7 @@ import org.bouncycastle.crypto.signers.MLDSASigner;
  * A signer for ML-DSA (Module-Lattice-Based Digital Signature Algorithm)
  * signatures utilizing the BouncyCastle provider.
  */
-public final class BCMLDSASigner {
+public final class MLDSASignerBC {
 
     private final MLDSAPrivateKeyParameters privateKeyParams;
     private SecureRandom random;
@@ -24,7 +23,7 @@ public final class BCMLDSASigner {
      * @param privateKeyParams the ML-DSA private key parameters
      * @param random           the source of randomness
      */
-    public BCMLDSASigner(MLDSAPrivateKeyParameters privateKeyParams, SecureRandom random) {
+    public MLDSASignerBC(MLDSAPrivateKeyParameters privateKeyParams, SecureRandom random) {
         this.privateKeyParams = privateKeyParams;
         this.random = random;
     }
@@ -35,7 +34,7 @@ public final class BCMLDSASigner {
      * @param privateKey the raw bytes of the private key
      * @return a BCMLDSASigner instance for ML-DSA-44
      */
-    public static BCMLDSASigner new44Instance(byte[] privateKey) {
+    public static MLDSASignerBC new44Instance(byte[] privateKey) {
         return new44Instance(privateKey, null);
     }
 
@@ -46,8 +45,8 @@ public final class BCMLDSASigner {
      * @param randon     the source of randomness
      * @return a BCMLDSASigner instance for ML-DSA-44
      */
-    public static BCMLDSASigner new44Instance(byte[] privateKey, SecureRandom randon) {
-        return new BCMLDSASigner(toPrivateKeyParams(privateKey), randon);
+    public static MLDSASignerBC new44Instance(byte[] privateKey, SecureRandom randon) {
+        return new MLDSASignerBC(MLDSAKeyFactoryBC.toPrivateKeyParams(privateKey), randon);
     }
 
     /**
@@ -84,12 +83,8 @@ public final class BCMLDSASigner {
      * @param random the source of randomness, or {@code null}
      * @return this signer instance
      */
-    public BCMLDSASigner random(SecureRandom random) {
+    public MLDSASignerBC random(SecureRandom random) {
         this.random = random;
         return this;
-    }
-
-    private static MLDSAPrivateKeyParameters toPrivateKeyParams(final byte[] privKey) {
-        return new MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_44, privKey);
     }
 }
